@@ -1426,58 +1426,76 @@
     if(routingDiagnostics.length)console.warn('[Fluxo] Falhas de ligação:',routingDiagnostics.join('; '));
     renderBranchControls(rects);
   }
-  function toggleBranch(id){
-    const n=node(id);if(!n||!n.children?.length)return;
-    snapshot();n.collapsed=!n.collapsed;save();renderCanvas();
-    toast(n.collapsed?'Distribuições recolhidas':'Distribuições expandidas');
-  }
-  function toggleBranchEdge(parentId,childId){
-    const n=node(parentId);
-    if(!n?.children?.includes(childId))return;
-    const old=new Set(edgeCollapseState(n));
+  // Um único controle por caixa com distribuições: recolhe/expande o conjunto.
+  // Nunca criar um botão por filho ou por segmento da conexão.
+  function toggleBranch(id, anchorOffset){
+    const n=node(id);if(!n?.children?.length)return;
+    const closed=new Set(edgeCollapseState(n));
+    const isFullyClosed=n.children.every(child=>closed.has(child));
     snapshot();
-    old.has(childId)?old.delete(childId):old.add(childId);
-    n.collapsedEdges=[...old];
+    // Normalizar estruturas antigas com recolhimento individual, preservando
+    // todos os filhos e as suas configurações ao ocultar a distribuição.
+    n.collapsedEdges=isFullyClosed?[]:[...n.children];
+    n.collapsed=false;
+    if(anchorOffset&&Number.isFinite(anchorOffset.dx)&&Number.isFinite(anchorOffset.dy)){
+      n.collapseToggleOffset={dx:anchorOffset.dx,dy:anchorOffset.dy};
+    }
     save();renderCanvas();
-    toast(old.has(childId)?'Ramificação recolhida':'Ramificação expandida');
+    toast(isFullyClosed?'Distribuições expandidas':'Distribuições recolhidas');
   }
   function renderBranchControls(rects){
     const holder=$('branch-controls');holder.replaceChildren();
     rects.forEach((r,id)=>{
       const n=node(id);if(!n?.children?.length)return;
       const closed=new Set(edgeCollapseState(n));
-      n.children.forEach((child,i)=>{
-        let x,y;
-        const pts=routeById.get('parent:'+id+'→'+child);
-        if(pts?.length>1&&!closed.has(child)){
-          let a=pts[0],b=pts[1],len=Math.hypot(b.x-a.x,b.y-a.y);
-          let delta=Math.min(Math.max(22+i*34,22),Math.max(12,len-8));
-          if(len<20&&pts.length>2){
-            a=pts[1];b=pts[2];len=Math.hypot(b.x-a.x,b.y-a.y);
-            delta=Math.min(18+i*15,Math.max(0,len-8));
-          }
-          x=a.x+(b.x-a.x)*(len?delta/len:0);
-          y=a.y+(b.y-a.y)*(len?delta/len:0);
-        }else{
-          const span=Math.max(60,r.width-40);
-          x=r.left+20+span*(i+1)/(n.children.length+1);
-          y=r.bottom+22+(i%2)*30;
+      const fullyClosed=n.children.every(child=>closed.has(child));
+      let x,y;
+      // Preferir o tronco comum quando as saídas compartilham a mesma linha.
+      const prefix='parent:'+id+'→';
+      const trunk=sharedTrunks.find(t=>t.from===id&&t.edges?.some(key=>key.startsWith(prefix))&&t.points?.length>1);
+      let pts=trunk?.points;
+      if(!pts&&!fullyClosed){
+        for(const child of n.children){
+          if(closed.has(child))continue;
+          const route=routeById.get(prefix+child);
+          if(route?.length>1){pts=route;break}
         }
-        for(let k=0;k<6;k++){
-          if(![...holder.children].some(el=>Math.hypot(parseFloat(el.style.left)+18-x,parseFloat(el.style.top)+18-y)<32))break;
-          x+=20;y+=(k%2?13:-13);
+      }
+      if(pts?.length>1){
+        let a=pts[0],b=pts[1];
+        let length=Math.hypot(b.x-a.x,b.y-a.y);
+        if(length<17&&pts.length>2){
+          a=pts[1];b=pts[2];length=Math.hypot(b.x-a.x,b.y-a.y);
         }
-        const hidden=closed.has(child),button=document.createElement('button');
-        button.type='button';button.className='branch-toggle'+(hidden?' is-collapsed':'');
-        button.dataset.collapse=id;button.dataset.child=child;
-        button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
-        const label=(hidden?'Expandir':'Recolher')+' '+(node(child)?.title||'distribuição')+' de '+n.title;
-        button.title=label;button.setAttribute('aria-label',label);
-        button.setAttribute('aria-expanded',String(!hidden));
-        const glyph=document.createElement('span');glyph.className='toggle-glyph';glyph.textContent=hidden?'▸':'−';
-        button.append(glyph);button.addEventListener('click',()=>toggleBranchEdge(id,child));
-        holder.append(button);
-      });
+        const delta=Math.min(24,Math.max(7,length/2));
+        x=a.x+(b.x-a.x)*(length?delta/length:0);
+        y=a.y+(b.y-a.y)*(length?delta/length:0);
+      }else if(n.collapseToggleOffset&&Number.isFinite(n.collapseToggleOffset.dx)&&Number.isFinite(n.collapseToggleOffset.dy)){
+        x=r.midX+n.collapseToggleOffset.dx;
+        y=r.midY+n.collapseToggleOffset.dy;
+      }else{
+        // Se todas as distribuições estiverem ocultas, nenhuma rota estará
+        // desenhada; o botão continua próximo à saída da caixa.
+        x=r.midX;y=r.bottom+24;
+      }
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='branch-toggle'+(fullyClosed?' is-collapsed':'');
+      button.dataset.collapse=id;
+      button.style.left=(x-18)+'px';
+      button.style.top=(y-18)+'px';
+      const label=(fullyClosed?'Expandir':'Recolher')+' todas as distribuições de '+n.title;
+      button.title=label;
+      button.setAttribute('aria-label',label);
+      button.setAttribute('aria-expanded',String(!fullyClosed));
+      const glyph=document.createElement('span');
+      glyph.className='toggle-glyph';
+      glyph.textContent=fullyClosed?'▸':'−';
+      button.append(glyph);
+      // O offset relativo à caixa mantém o controle na mesma saída
+      // quando todas as conexões são temporariamente ocultadas.
+      button.addEventListener('click',()=>toggleBranch(id,{dx:x-r.midX,dy:y-r.midY}));
+      holder.append(button);
     });
   }
   function showGuide(y,left,right){
