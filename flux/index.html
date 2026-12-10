@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-abas-sem-sobreposicao-v17" />
+<meta name="flux-build" content="2026-12-10-abas-escuras-v18" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -336,6 +336,16 @@
   .topbar .tab.active .tab-dot{background:var(--accent)}
   .topbar .add-tab{flex:0 0 32px;width:32px;height:32px;min-height:32px;margin:0 3px 0 1px;padding:0;border:1px solid #41454e;border-radius:8px;background:#292c32;color:#f4f5f7;font-size:21px;align-self:center}
   .topbar .add-tab:hover{background:#3b3f48;border-color:#6b707b;color:#fff}
+  /* Aba e X no MESMO bloco escuro, sem faixa branca. */
+  .topbar .tab-item{height:36px;min-width:90px;max-width:225px;display:flex;align-items:center;background:transparent;border:1px solid transparent;border-radius:8px;overflow:hidden}
+  .topbar .tab-item:has(.tab.active){background:#30333b;border-color:#4a4f59}
+  .topbar .tab-item .tab{height:34px;min-width:0;max-width:none;flex:1 1 auto;padding:0 4px 0 12px;border:0;border-radius:8px 0 0 8px;background:transparent;color:#b9bdc6;overflow:hidden}
+  .topbar .tab-item .tab.active{background:transparent;border:0;color:#fff;font-weight:750}
+  .topbar .tab-item .tab:hover:not(.active){background:rgba(255,255,255,.075);color:#fff}
+  .topbar .tab-item .tab-name{display:block;flex:1 1 auto;min-width:0;max-width:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .topbar .tab-item .tab-close{flex:0 0 22px;width:22px;height:22px;margin:0 5px 0 2px;background:transparent;color:#9298a5;font-size:16px}
+  .topbar .tab-item .tab.active+.tab-close{color:#c3c7d0}
+  .topbar .tab-item .tab-close:hover,.topbar .tab-item .tab-close:focus-visible,.topbar .tab-item .tab.active+.tab-close:hover{background:#464a54;color:#fff}
   .topbar .tab-edit-input{height:36px;margin:0;max-width:180px;min-width:95px;background:#292c32;color:#fff;border:1px solid #777e89;border-radius:8px;outline-color:#a63b39}
   .topbar .top-right{flex:0 0 auto;white-space:nowrap;gap:10px}
   @media(max-width:1200px){.topbar .top-right>span{display:none}}
