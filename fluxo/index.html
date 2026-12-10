@@ -395,7 +395,10 @@
 
 .node.selected,.node.multi-selected,.node.selected.multi-selected{background:#ffe0e0!important;border-left-width:5px!important;border-left-color:#c91f2d!important;border-top-color:#e1e3e8!important;border-right-color:#e1e3e8!important;border-bottom-color:#e1e3e8!important;box-shadow:var(--shadow)!important}
 .node.multi-selected::after{display:none!important}
-.branch-toggle .toggle-glyph{opacity:1;transform:none;box-shadow:none}
+/* Invisível no mouse até hover; visível no foco de teclado. */
+.branch-toggle .toggle-glyph{opacity:0!important;transform:scale(.86)!important;box-shadow:none!important}
+.branch-toggle:hover .toggle-glyph,.branch-toggle:focus-visible .toggle-glyph{opacity:1!important;transform:scale(1)!important}
+@media(hover:none){.branch-toggle .toggle-glyph{opacity:1!important;transform:scale(1)!important}}
 .brand-mark{padding:0;background:transparent;border-radius:0}.brand-mark img{width:36px;height:36px;object-fit:contain;display:block}
 </style>
 </head>
@@ -1208,7 +1211,7 @@
     }
     return true;
   }
-  function chooseShortestRoute(edge,rects,respectPortReservations=false){
+  function chooseShortestRoute(edge,rects,respectPortReservations=false,enforceDirectionLock=false){
     const a=rects.get(edge.from),b=rects.get(edge.to);
     if(!a||!b)return null;
     const ideal=portChoice(a,b),previous=connectionPorts.get(edge.key);
@@ -1216,10 +1219,13 @@
     const options=[];
     for(const fromSide of sides)for(const fi of portIndices(fromSide)){
       const f=fixedFraction(a,fromSide,fi);
+      // Uma porta que recebe nunca pode ser usada como saída.
+      if(enforceDirectionLock&&oppositeDirectionUsed(edge.from,fromSide,fi,'out'))continue;
       if(respectPortReservations&&portTaken(edge.from,fromSide,f))continue;
       const p1=sidePort(a,fromSide,f).edge;
       for(const toSide of sides)for(const ti of portIndices(toSide)){
         const t=fixedFraction(b,toSide,ti);
+        if(enforceDirectionLock&&oppositeDirectionUsed(edge.to,toSide,ti,'in'))continue;
         if(respectPortReservations&&portTaken(edge.to,toSide,t))continue;
         const p2=sidePort(b,toSide,t).edge;
         const theoretical=Math.abs(p1.x-p2.x)+Math.abs(p1.y-p2.y);
@@ -1269,8 +1275,21 @@
     return preferred;
 
   }
-  function chooseDistributionRoute(edge,rects){
-    return chooseShortestRoute(edge,rects,false);
+  function chooseDistributionRoute(edge,rects,enforceDirectionLock=false){
+    return chooseShortestRoute(edge,rects,false,enforceDirectionLock);
+  }
+  // A identidade da porta é (card, face, índice), não coordenada aproximada.
+  // Saídas podem compartilhar um tronco de distribuição. Entrada e saída
+  // jamais dividem a mesma âncora no mesmo card.
+  const portDirections=new Map();
+  function portDirectionKey(id,side,index){return id+'|'+side+'|'+index}
+  function oppositeDirectionUsed(id,side,index,direction){
+    return !!portDirections.get(portDirectionKey(id,side,index))?.has(direction==='out'?'in':'out');
+  }
+  function reserveDirection(id,side,index,direction){
+    const key=portDirectionKey(id,side,index);
+    if(!portDirections.has(key))portDirections.set(key,new Set());
+    portDirections.get(key).add(direction);
   }
   const usedEndPorts=new Map();
   function reservePort(id,side,fraction){
@@ -1362,13 +1381,15 @@
     }
   }
   function planLinks(rects){
-    routeById.clear();routingDiagnostics.length=0;usedEndPorts.clear();
+    routeById.clear();routingDiagnostics.length=0;usedEndPorts.clear();portDirections.clear();
     const edges=edgeList(rects);
     // Calcular TODOS os filhos individualmente. Não agrupar antes de escolher as portas.
     for(const edge of edges.filter(e=>e.kind==='related')){
-      const chosen=chooseDistributionRoute(edge,rects);
-      if(!chosen){routingDiagnostics.push('Sem rota: '+edge.from+' → '+edge.to);continue}
+      const chosen=chooseDistributionRoute(edge,rects,true);
+      if(!chosen){routingDiagnostics.push('Sem rota válida sem misturar entrada e saída: '+edge.from+' → '+edge.to);continue}
       routeById.set(edge.key,chosen.path);
+      reserveDirection(edge.from,chosen.fromSide,chosen.fi,'out');
+      reserveDirection(edge.to,chosen.toSide,chosen.ti,'in');
       reservePort(edge.from,chosen.fromSide,chosen.f);
       reservePort(edge.to,chosen.toSide,chosen.t);
       connectionPorts.set(edge.key,{fromSide:chosen.fromSide,toSide:chosen.toSide,fi:chosen.fi,ti:chosen.ti});
@@ -1377,9 +1398,11 @@
     // independentes. Não usar uma combinação de faces predefinida como
     // condição para interromper a busca em nenhuma direção.
     for(const edge of edges.filter(e=>e.kind==='interlink')){
-      const chosen=chooseShortestRoute(edge,rects,true);
-      if(!chosen){routingDiagnostics.push('Sem rota: '+edge.from+' → '+edge.to);continue}
+      const chosen=chooseShortestRoute(edge,rects,true,true);
+      if(!chosen){routingDiagnostics.push('Sem interligação válida sem misturar entrada e saída: '+edge.from+' → '+edge.to);continue}
       routeById.set(edge.key,chosen.path);
+      reserveDirection(edge.from,chosen.fromSide,chosen.fi,'out');
+      reserveDirection(edge.to,chosen.toSide,chosen.ti,'in');
       reservePort(edge.from,chosen.fromSide,chosen.f);
       reservePort(edge.to,chosen.toSide,chosen.t);
       connectionPorts.set(edge.key,{fromSide:chosen.fromSide,toSide:chosen.toSide,fi:chosen.fi,ti:chosen.ti});
@@ -1426,75 +1449,86 @@
     if(routingDiagnostics.length)console.warn('[Fluxo] Falhas de ligação:',routingDiagnostics.join('; '));
     renderBranchControls(rects);
   }
-  // Um único controle por caixa com distribuições: recolhe/expande o conjunto.
-  // Nunca criar um botão por filho ou por segmento da conexão.
-  function toggleBranch(id, anchorOffset){
+  // Um botão por conjunto; a âncora vem da porta do card, nunca
+  // do comprimento da linha ou do número de filhos.
+  const BRANCH_TOGGLE_DISTANCE=26; // centro do botão a 26 px da borda em todas as faces
+  function branchAnchorAt(rect,start){
+    if(!start)return null;
+    const candidates=[
+      {side:'left',distance:Math.abs(start.x-rect.left)},
+      {side:'right',distance:Math.abs(start.x-rect.right)},
+      {side:'top',distance:Math.abs(start.y-rect.top)},
+      {side:'bottom',distance:Math.abs(start.y-rect.bottom)}
+    ].sort((a,b)=>a.distance-b.distance);
+    const side=candidates[0].side;
+    const fraction=(side==='left'||side==='right')?
+      (start.y-rect.top)/Math.max(1,rect.height):
+      (start.x-rect.left)/Math.max(1,rect.width);
+    return {side,fraction:Math.max(0,Math.min(1,fraction))};
+  }
+  function branchToggleCenter(rect,anchor){
+    const side=['left','right','top','bottom'].includes(anchor?.side)?anchor.side:'bottom';
+    const f=Number.isFinite(anchor?.fraction)?Math.max(0,Math.min(1,anchor.fraction)):.5;
+    if(side==='left')return {x:rect.left-BRANCH_TOGGLE_DISTANCE,y:rect.top+rect.height*f};
+    if(side==='right')return {x:rect.right+BRANCH_TOGGLE_DISTANCE,y:rect.top+rect.height*f};
+    if(side==='top')return {x:rect.left+rect.width*f,y:rect.top-BRANCH_TOGGLE_DISTANCE};
+    return {x:rect.left+rect.width*f,y:rect.bottom+BRANCH_TOGGLE_DISTANCE};
+  }
+  function toggleBranch(id,anchor){
     const n=node(id);if(!n?.children?.length)return;
     const closed=new Set(edgeCollapseState(n));
-    const isFullyClosed=n.children.every(child=>closed.has(child));
+    const fullyClosed=n.children.every(child=>closed.has(child));
     snapshot();
-    // Normalizar estruturas antigas com recolhimento individual, preservando
-    // todos os filhos e as suas configurações ao ocultar a distribuição.
-    n.collapsedEdges=isFullyClosed?[]:[...n.children];
+    n.collapsedEdges=fullyClosed?[]:[...n.children];
     n.collapsed=false;
-    if(anchorOffset&&Number.isFinite(anchorOffset.dx)&&Number.isFinite(anchorOffset.dy)){
-      n.collapseToggleOffset={dx:anchorOffset.dx,dy:anchorOffset.dy};
-    }
+    if(anchor)n.collapseToggleAnchor=anchor;
     save();renderCanvas();
-    toast(isFullyClosed?'Distribuições expandidas':'Distribuições recolhidas');
+    toast(fullyClosed?'Distribuições expandidas':'Distribuições recolhidas');
   }
   function renderBranchControls(rects){
     const holder=$('branch-controls');holder.replaceChildren();
-    rects.forEach((r,id)=>{
+    rects.forEach((rect,id)=>{
       const n=node(id);if(!n?.children?.length)return;
       const closed=new Set(edgeCollapseState(n));
       const fullyClosed=n.children.every(child=>closed.has(child));
-      let x,y;
-      // Preferir o tronco comum quando as saídas compartilham a mesma linha.
-      const prefix='parent:'+id+'→';
-      const trunk=sharedTrunks.find(t=>t.from===id&&t.edges?.some(key=>key.startsWith(prefix))&&t.points?.length>1);
-      let pts=trunk?.points;
-      if(!pts&&!fullyClosed){
-        for(const child of n.children){
-          if(closed.has(child))continue;
-          const route=routeById.get(prefix+child);
-          if(route?.length>1){pts=route;break}
+      // A primeira porta de saída visível determina a face e o alinhamento.
+      // Ao ocultar as linhas, preservar o lado/âncora, mas NÃO uma distância
+      // em coordenadas absolutas: o espaço até a borda continua constante.
+      let anchor=null;
+      if(!fullyClosed){
+        const prefix='parent:'+id+'→';
+        const trunk=sharedTrunks.find(t=>t.from===id&&t.edges?.some(key=>key.startsWith(prefix))&&t.points?.length>1);
+        let pts=trunk?.points;
+        if(!pts){
+          for(const child of n.children){
+            if(closed.has(child))continue;
+            const route=routeById.get(prefix+child);
+            if(route?.length>1){pts=route;break}
+          }
         }
+        if(pts?.length>1)anchor=branchAnchorAt(rect,pts[0]);
       }
-      if(pts?.length>1){
-        let a=pts[0],b=pts[1];
-        let length=Math.hypot(b.x-a.x,b.y-a.y);
-        if(length<17&&pts.length>2){
-          a=pts[1];b=pts[2];length=Math.hypot(b.x-a.x,b.y-a.y);
-        }
-        const delta=Math.min(24,Math.max(7,length/2));
-        x=a.x+(b.x-a.x)*(length?delta/length:0);
-        y=a.y+(b.y-a.y)*(length?delta/length:0);
-      }else if(n.collapseToggleOffset&&Number.isFinite(n.collapseToggleOffset.dx)&&Number.isFinite(n.collapseToggleOffset.dy)){
-        x=r.midX+n.collapseToggleOffset.dx;
-        y=r.midY+n.collapseToggleOffset.dy;
-      }else{
-        // Se todas as distribuições estiverem ocultas, nenhuma rota estará
-        // desenhada; o botão continua próximo à saída da caixa.
-        x=r.midX;y=r.bottom+24;
+      anchor ||= n.collapseToggleAnchor;
+      if(!anchor&&n.collapseToggleOffset){
+        // Compatibilidade de projetos salvos pela versão anterior.
+        const {dx=0,dy=0}=n.collapseToggleOffset;
+        const side=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'top':'bottom');
+        anchor={side,fraction:.5};
       }
+      anchor ||= {side:'bottom',fraction:.5};
+      const {x,y}=branchToggleCenter(rect,anchor);
       const button=document.createElement('button');
       button.type='button';
       button.className='branch-toggle'+(fullyClosed?' is-collapsed':'');
       button.dataset.collapse=id;
-      button.style.left=(x-18)+'px';
-      button.style.top=(y-18)+'px';
+      button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
       const label=(fullyClosed?'Expandir':'Recolher')+' todas as distribuições de '+n.title;
-      button.title=label;
-      button.setAttribute('aria-label',label);
+      button.title=label;button.setAttribute('aria-label',label);
       button.setAttribute('aria-expanded',String(!fullyClosed));
       const glyph=document.createElement('span');
-      glyph.className='toggle-glyph';
-      glyph.textContent=fullyClosed?'▸':'−';
+      glyph.className='toggle-glyph';glyph.textContent=fullyClosed?'▸':'−';
       button.append(glyph);
-      // O offset relativo à caixa mantém o controle na mesma saída
-      // quando todas as conexões são temporariamente ocultadas.
-      button.addEventListener('click',()=>toggleBranch(id,{dx:x-r.midX,dy:y-r.midY}));
+      button.addEventListener('click',()=>toggleBranch(id,anchor));
       holder.append(button);
     });
   }
