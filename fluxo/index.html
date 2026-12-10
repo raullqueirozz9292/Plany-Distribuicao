@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Fluxo — Editor visual</title>
-<meta name="fluxo-build" content="2026-12-10-bifurcacoes-compartilhadas-v8" />
+<meta name="fluxo-build" content="2026-12-10-derivacoes-perpendiculares-v9" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Fluxo" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -1373,12 +1373,11 @@
         if(!horizontal&&!vertical||straight.length<2*END_PORT_LENGTH)continue;
         const nextArms=new Map([[straight.edge.key,[mid,b]]]);
         const nextPorts=new Map();
-        let valid=true;
         for(const other of group){
           if(other===straight)continue;
           const dest=rects.get(other.edge.to);
           const original=connectionPorts.get(other.edge.key);
-          if(!dest||!original){valid=false;break}
+          if(!dest||!original)continue;
           const foreignRects=new Map([...rects].filter(([id])=>id!==other.edge.from&&id!==other.edge.to));
           const foreignProtected=expanded(foreignRects,ROUTE_GAP);
           const originalLength=lengthOf(other.pts);
@@ -1405,6 +1404,12 @@
             ];
             const assess=core=>{
               const route=simplifyPath([...core,endPort.edge]);
+              // Uma ramificação deve sair PERPENDICULARMENTE ao tronco
+              // principal. Continuar no mesmo eixo e virar adiante cria
+              // uma segunda descida paralela, fora do ponto medio.
+              const first=route[1];
+              if(!first||horizontal&&!close(first.x,mid.x)||
+                 vertical&&!close(first.y,mid.y))return null;
               if(route.length<2||!safePolyline(core,fullProtected)||
                  !safePolyline(route,fullReal)||!safePolyline(route,foreignProtected)||
                  !noMicroBends(route)||!validArrowApproach(route,option.side)||
@@ -1431,13 +1436,14 @@
               if(!picked||comparePaths(choice.path,picked.path)<0)picked=choice;
             }
           }
-          if(!picked){valid=false;break}
+          if(!picked)continue;
           nextArms.set(other.edge.key,picked.path);
           nextPorts.set(other.edge.key,picked);
         }
-        if(valid){
-          // Efetivar em conjunto: nenhuma linha é repartida parcialmente.
-          sharedTrunks.push({from:straight.edge.from,points:[a,mid],edges:group.map(g=>g.edge.key)});
+        if(nextArms.size>=2){
+          // Um destino bloqueado nao pode desfazer a bifurcacao valida dos
+          // demais: somente os caminhos viaveis entram no tronco comum.
+          sharedTrunks.push({from:straight.edge.from,points:[a,mid],edges:[...nextArms.keys()]});
           for(const [key,points] of nextArms){
             sharedArms.set(key,points);
             // Manter a rota interna consistente com a linha que será desenhada.
