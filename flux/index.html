@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-excluir-aba-v16" />
+<meta name="flux-build" content="2026-12-10-abas-sem-sobreposicao-v17" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -20,10 +20,15 @@
   .brand-wrap{display:flex;align-items:center;gap:13px}.brand-mark{width:36px;height:36px;background:#fff;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#16181c;font-size:10px;font-weight:750;letter-spacing:-6px;padding-right:6px}.brand{font-weight:800;letter-spacing:-.6px;font-size:20px}.badge{background:#33363d;border:1px solid #484b53;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:5px 8px;border-radius:5px;color:#d7d9df;margin-left:2px}.top-right{display:flex;gap:18px;align-items:center;color:#b6b9c2;font-size:12px}.top-right .status-dot{height:7px;width:7px;display:inline-block;background:#69b58b;border-radius:50%;margin-right:7px}.top-right button{border:1px solid #565a62;background:transparent;color:#f2f2f2;padding:9px 13px;border-radius:8px;font-size:12px}
   .app{height:calc(100vh - 66px);min-height:540px;display:grid;grid-template-columns:minmax(0,1fr) 318px}
   .left{min-width:0;display:flex;flex-direction:column}.tabs{height:59px;display:flex;align-items:end;gap:5px;padding:0 20px 0 10px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0}.tab{height:43px;display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:185px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:transparent;padding:0 16px;color:#666b75;font-size:13px}.tab.active{color:#181a20;background:#f7f8fa;font-weight:750;border-color:var(--line);position:relative}.tab.active::after{content:"";position:absolute;bottom:-2px;height:3px;background:#f7f8fa;left:0;right:0}.tab .tab-dot{width:7px;height:7px;border-radius:2px;background:#c3c6cd;flex-shrink:0}.tab.active .tab-dot{background:var(--accent)}.add-tab{margin:0 0 8px 8px;width:28px;height:28px;border:0;background:transparent;color:#5b606a;font-size:23px;border-radius:6px}.add-tab:hover,.icon-btn:hover{background:#e9ebef}
-  .tab-item{position:relative;display:flex;align-items:stretch;flex:0 0 auto;max-width:205px;height:43px}
-  .tab-item .tab{height:43px;max-width:205px;padding:0 36px 0 16px;min-width:0}
-  .tab-item .tab-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .tab-item .tab-close{position:absolute;z-index:2;right:6px;top:9px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#7b8088;display:grid;place-items:center;font-size:17px;line-height:1;cursor:pointer}
+  /* O botão X ocupa uma área própria, nunca sobre o nome da aba. */
+  .tab-item{position:relative;display:flex;align-items:center;flex:0 0 auto;max-width:225px;min-width:90px;height:43px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0}
+  .tab-item:has(.tab.active){background:#f7f8fa;border-color:var(--line)}
+  .tab-item .tab{height:42px;min-width:0;max-width:185px;flex:1 1 auto;padding:0 4px 0 12px;border:0;background:transparent;border-radius:9px 0 0 0}
+  .tab-item .tab.active{border:0;background:transparent}
+  .tab-item .tab.active::after{display:none}
+  .tab-item .tab-dot{flex-shrink:0}
+  .tab-item .tab-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:155px}
+  .tab-item .tab-close{position:static;flex:0 0 24px;z-index:2;width:24px;height:24px;margin:0 7px 0 2px;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8088;display:grid;place-items:center;font-size:17px;line-height:1;cursor:pointer}
   .tab-item .tab-close:hover,.tab-item .tab-close:focus-visible{background:#e5e7eb;color:#a5282d}
   .tab-item .tab.active+.tab-close{color:#535861}
   .tab-item .tab.active+.tab-close:hover{color:#a5282d}
