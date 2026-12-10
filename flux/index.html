@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-flux-cards-rompimento-v11" />
+<meta name="flux-build" content="2026-12-10-ferramentas-saldo-controles-v12" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -398,6 +398,15 @@
 /* Botões de ramificação: somente hover e foco de teclado. */
 .branch-toggle .toggle-glyph{opacity:0!important;transform:scale(.86)!important;box-shadow:none!important}
 .branch-toggle:hover .toggle-glyph,.branch-toggle:focus-visible .toggle-glyph{opacity:1!important;transform:scale(1)!important}
+/* Botoes pequenos com clique inteiramente FORA do card. */
+.branch-toggle{width:28px;height:28px}
+.branch-toggle .toggle-glyph{width:16px;height:16px;border-radius:4px;font-size:12px}
+.branch-toggle.is-collapsed .toggle-glyph{font-size:12px}
+.entry-break{display:flex;align-items:center;justify-content:center}
+.branch-toggle[data-side="left"],.entry-break[data-side="left"]{justify-content:flex-end}
+.branch-toggle[data-side="right"],.entry-break[data-side="right"]{justify-content:flex-start}
+.branch-toggle[data-side="top"],.entry-break[data-side="top"]{align-items:flex-end}
+.branch-toggle[data-side="bottom"],.entry-break[data-side="bottom"]{align-items:flex-start}
 /* Apenas EXPANDIR aparece ao passar o mouse sobre o card, como o botao X. */
 .branch-toggle.is-collapsed.card-hovered .toggle-glyph{opacity:1!important;transform:scale(1)!important}
 /* Após clicar, não deixar o +/− aceso enquanto o ponteiro continua no lugar. */
@@ -420,6 +429,10 @@
     box-shadow:0 0 0 2px rgba(40,111,205,.95),0 0 0 5px rgba(198,42,56,.20),var(--shadow)!important;
   }
   .node .node-inline-unit.mode-sobra,.node .node-inline-unit.mode-text{width:51px;padding:2px 8px 2px 0}
+  /* Todos os tipos ficam alinhados a esquerda, inclusive o menu nativo. */
+  .node .node-inline-unit,.node .node-inline-unit option{
+    direction:ltr!important;text-align:left!important;text-align-last:left!important;
+  }
   .node.dragging.selected:not(.error){outline:2px solid rgba(42,114,199,.65);outline-offset:2px}
   .node.dragging.error.selected{outline:2px solid rgba(42,114,199,.75);outline-offset:2px}
   .node-text-editor{
@@ -438,13 +451,13 @@
   .property-result-value{min-width:0;flex:1;white-space:nowrap;font-size:15px}
   .entry-controls{position:absolute;inset:0;pointer-events:none;z-index:5}
   .entry-break{
-    position:absolute;width:36px;height:36px;display:grid;place-items:center;
+    position:absolute;width:28px;height:28px;display:grid;place-items:center;
     border:0;border-radius:50%;background:transparent;pointer-events:auto;
     padding:0;cursor:pointer;color:#b1353e;touch-action:manipulation;
   }
   .entry-break-glyph{
-    display:grid;place-items:center;width:22px;height:22px;border-radius:6px;
-    border:1px solid #debec2;background:#fff;font-size:18px;font-weight:650;
+    display:grid;place-items:center;width:16px;height:16px;border-radius:4px;
+    border:1px solid #debec2;background:#fff;font-size:13px;font-weight:650;
     line-height:1;opacity:0;transform:scale(.85);transition:opacity .13s,transform .13s;
   }
   .entry-break:hover .entry-break-glyph,.entry-break:focus-visible .entry-break-glyph,
@@ -457,7 +470,7 @@
 <header class="topbar"><div class="brand-wrap"><div class="brand-mark" aria-hidden="true"><img src="./icons/icon-192.png" alt="" width="36" height="36" draggable="false"></div><div class="brand">Flux</div></div><div class="tabs-bar"><nav class="tabs" id="tabs" aria-label="Abas de trabalho"></nav></div><div class="top-right"><span><span class="status-dot"></span>Salvo neste navegador</span><button id="install-app" type="button" title="Instalar Flux neste computador">↓ Instalar aplicativo</button></div></header>
 <div class="app" id="flux-app">
  <div class="left">
-  <div class="toolbar"><div class="toolbar-left"><button class="btn primary" id="add-origin">＋ Criar origem</button><button class="btn" id="link-box" title="Selecione uma caixa, clique aqui e depois clique na caixa de destino">⇄ Interligar</button><span class="separator"></span><button class="icon-btn" id="undo" title="Desfazer (Ctrl+Z)">↶</button><button class="icon-btn" id="redo" title="Refazer (Ctrl+Y)">↷</button><span class="separator"></span><button class="btn tools-launch" type="button" id="tools-launch" aria-haspopup="true" aria-expanded="false" title="Ferramentas adicionais">⋯ Ferramentas</button></div><div class="toolbar-right"><span id="multi-selection-info" class="multi-selection-info" title="Ctrl ou Shift + clique para adicionar/remover cards">Ctrl/Shift + clique</span><span class="pill">Flux ↓ · Painel →</span><span class="separator"></span><button class="icon-btn" id="zoom-out" title="Diminuir zoom">−</button><span id="zoom-label" style="color:#7b818b;font-size:12px;min-width:36px;text-align:center">100%</span><button class="icon-btn" id="zoom-in" title="Aumentar zoom">＋</button></div></div>
+  <div class="toolbar"><div class="toolbar-left"><button class="btn primary" id="add-origin">＋ Criar origem</button><button class="btn" id="link-box" title="Selecione uma caixa, clique aqui e depois clique na caixa de destino">⇄ Interligar</button><span class="separator"></span><button class="icon-btn" id="undo" title="Desfazer (Ctrl+Z)">↶</button><button class="icon-btn" id="redo" title="Refazer (Ctrl+Y)">↷</button><span class="separator"></span><button class="btn tools-launch" type="button" id="tools-launch" aria-haspopup="true" aria-expanded="false" title="Ferramentas">Ferramentas</button></div><div class="toolbar-right"><span id="multi-selection-info" class="multi-selection-info" title="Ctrl ou Shift + clique para adicionar/remover cards">Ctrl/Shift + clique</span><span class="pill">Flux ↓ · Painel →</span><span class="separator"></span><button class="icon-btn" id="zoom-out" title="Diminuir zoom">−</button><span id="zoom-label" style="color:#7b818b;font-size:12px;min-width:36px;text-align:center">100%</span><button class="icon-btn" id="zoom-in" title="Aumentar zoom">＋</button><button class="icon-btn" id="zoom-fit" type="button" title="Enquadrar fluxograma (Ctrl+0)" aria-label="Enquadrar fluxograma">⤢</button></div></div>
   <div class="contextbar" id="contextbar" hidden aria-live="polite"><nav class="context-path" id="focus-path" aria-label="Caminho de visualização"></nav><div class="context-link" id="link-instruction" hidden></div><div class="context-actions" id="focus-actions"><button type="button" id="focus-back">← Voltar</button><button type="button" id="focus-all">Ver tudo</button></div></div>
   <section class="canvas" id="canvas"><div class="world" id="world"><svg class="lines" id="lines" aria-hidden="true"></svg><div class="align-guide" id="align-guide" aria-hidden="true"></div><div class="align-guide-v" id="align-guide-v" aria-hidden="true"></div><div class="branch-controls" id="branch-controls"></div><div class="entry-controls" id="entry-controls"></div><div class="tree" id="tree"></div></div></section>
  </div>
@@ -480,17 +493,11 @@
  </aside>
 </div>
 <div class="flow-tools-menu" id="flow-tools-menu" hidden role="menu" aria-label="Ferramentas do Flux">
-<button type="button" data-tool="duplicate" role="menuitem">Duplicar caixa</button>
-<button type="button" data-tool="duplicate-branch" role="menuitem">Duplicar ramificação</button>
-<div class="menu-sep"></div>
-<button type="button" data-tool="search" role="menuitem">⌕ Localizar caixa</button>
-<button type="button" data-tool="fit" role="menuitem">⤢ Enquadrar fluxograma</button>
-<div class="menu-sep"></div>
-<button type="button" data-tool="export" role="menuitem">↓ Exportar backup</button>
-<button type="button" data-tool="import" role="menuitem">↑ Importar backup</button>
-<button type="button" data-tool="versions" role="menuitem">◷ Histórico de versões</button>
-<div class="menu-sep"></div>
-<button type="button" data-tool="audit" role="menuitem">✓ Verificar conexões</button>
+ <button type="button" data-tool="search" role="menuitem">⌕ Localizar caixa</button>
+ <button type="button" data-tool="select-all" role="menuitem">□ Selecionar tudo</button>
+ <div class="menu-sep"></div>
+ <button type="button" data-tool="export" role="menuitem">↓ Exportar backup</button>
+ <button type="button" data-tool="import" role="menuitem">↑ Importar backup</button>
 </div>
 <input class="flow-file-input" type="file" id="flow-import" accept=".json,application/json" hidden>
 <div class="range-selector" id="range-selector" hidden aria-hidden="true"></div>
@@ -860,7 +867,7 @@
     if(!n||!n.parentId||!['fixed','percent','sobra','text'].includes(next))return false;
     if(n.mode===next)return true;
     if(next==='sobra'&&!sobraAllowed(n.id)){
-      toast('Esta origem ja possui um card Sobra. E permitido apenas um.');
+      toast('Esta origem já possui um card Saldo. É permitido apenas um.');
       return false;
     }
     const own=n.mode==='text'?0:baseAmount(n.id);
@@ -942,7 +949,7 @@
       ${n.mode==='percent'?`<input type="text" class="node-inline-percent" data-inline="percent" value="${escape(formatCardPercent(n.percent))}" inputmode="decimal" maxlength="16" spellcheck="false" autocomplete="off" title="Editar percentual aqui" aria-label="Percentual de ${escape(n.title)}" />`:''}
       <span class="node-unit-wrap"><select class="node-inline-unit mode-${escape(n.mode)}" data-inline="mode" aria-label="Tipo de cálculo de ${escape(n.title)}" title="Tipo de card">
         <option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option>
-        <option value="sobra" ${n.mode==='sobra'?'selected':''}>Sobra</option><option value="text" ${n.mode==='text'?'selected':''}>Texto</option>
+        <option value="sobra" ${n.mode==='sobra'?'selected':''}>Saldo</option><option value="text" ${n.mode==='text'?'selected':''}>Texto</option>
       </select></span></span>`;
     const displayValue=n.mode==='text'
       ?`<textarea class="node-text-editor" data-inline="text" placeholder="Escreva aqui..." rows="3" maxlength="6000" aria-label="Texto de ${escape(n.title)}">${escape(n.text||'')}</textarea>`
@@ -972,6 +979,14 @@
     selectedIds=new Set(ids.filter(id=>!!node(id)));
     selectedId=[...selectedIds].at(-1)||null;
     refreshSelectionUI();
+  }
+  // Somente cards desenhados na aba e visualizacao atuais.
+  // Ramificacoes recolhidas nao integram a selecao.
+  function selectAllVisible(){
+    const visible=[...$('tree').querySelectorAll('.node[data-node]')].map(el=>el.dataset.node);
+    if(!visible.length){toast('Nenhuma caixa visível para selecionar.');return}
+    selectNodes(visible);
+    toast(visible.length===1?'1 caixa selecionada':visible.length+' caixas selecionadas');
   }
   function toggleNodeSelection(id){
     const next=new Set(selectedIds);
@@ -1732,8 +1747,10 @@
   // nem por cada filho). Uma porta com 1 ou N filhos tem UM botão.
   // As portas são as 8 âncoras reais do roteador: 3 superior, 3 inferior
   // e 1 em cada lateral. Não confundir ponto do card com bifurcação da linha.
-  const BRANCH_GLYPH_SIZE=22;
-  const BRANCH_GLYPH_GAP=3; // distância VISUAL da borda, para todos os lados.
+  const PORT_CONTROL_SIZE=16; // Dimensao VISUAL de ambos os icones.
+  const PORT_CONTROL_HIT=28;  // Area clicavel discreta, toda fora do card.
+  const BRANCH_GLYPH_SIZE=PORT_CONTROL_SIZE;
+  const BRANCH_GLYPH_GAP=0;  // Quadrado visivel encostado ao card.
   const BRANCH_TOGGLE_DISTANCE=BRANCH_GLYPH_SIZE/2+BRANCH_GLYPH_GAP;
   let branchHoverSuppression=null;
   let branchHoveredCardId=null;
@@ -1774,6 +1791,15 @@
     if(side==='right')return {x:rect.right+BRANCH_TOGGLE_DISTANCE,y:rect.top+rect.height*f};
     if(side==='top')return {x:rect.left+rect.width*f,y:rect.top-BRANCH_TOGGLE_DISTANCE};
     return {x:rect.left+rect.width*f,y:rect.bottom+BRANCH_TOGGLE_DISTANCE};
+  }
+  function portControlPlacement(rect,side,cx,cy){
+    // O hit target ocupa somente a regiao exterior ao contorno do card.
+    // O icone de 16px alinha-se pela face interna do alvo de 28px.
+    const hit=PORT_CONTROL_HIT;
+    return {
+      left:side==='left'?rect.left-hit:side==='right'?rect.right:cx-hit/2,
+      top:side==='top'?rect.top-hit:side==='bottom'?rect.bottom:cy-hit/2
+    };
   }
   function legacyCollapsedAnchor(n,rect){
     const raw=n.collapseToggleAnchor;
@@ -1863,7 +1889,9 @@
           (branchHoverSuppression===controlKey?' hover-suppressed':'');
         button.dataset.collapse=id;
         button.dataset.outputPort=portKey;
-        button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
+        button.dataset.side=group.anchor.side;
+        const spot=portControlPlacement(rect,group.anchor.side,x,y);
+        button.style.left=spot.left+'px';button.style.top=spot.top+'px';
         const sideLabel={left:'esquerda',right:'direita',top:'superior',bottom:'inferior'}[group.anchor.side];
         const label=(fullyClosed?'Expandir':'Recolher')+' distribuições de '+n.title+' · saída '+sideLabel+
           ' ('+members.length+')';
@@ -1907,15 +1935,21 @@
       const anchor=sidePort(r,side,fixedFraction(r,side,index)).edge;
       const pointKey=edge.to+'|'+side+'|'+index;
       const order=occupied.get(pointKey)||0;occupied.set(pointKey,order+1);
-      // Duas setas que excepcionalmente alcancem a mesma porta recebem
-      // controles separados em distancias progressivas, sem sobreposicao.
-      const gap=14+order*30;
-      const cx=anchor.x+(side==='left'?-gap:side==='right'?gap:0);
-      const cy=anchor.y+(side==='top'?-gap:side==='bottom'?gap:0);
+      // O quadrado visivel encosta na borda externa do card.
+      // Chegadas duplicadas ficam lado a lado NO CONTORNO, nunca distantes.
+      const gap=PORT_CONTROL_SIZE/2;
+      const shift=order===0?0:Math.ceil(order/2)*PORT_CONTROL_HIT*(order%2===1?1:-1);
+      const along=(v,min,max)=>Math.max(min,Math.min(max,v));
+      const cx=side==='left'?r.left-gap:side==='right'?r.right+gap:
+        along(anchor.x+shift,r.left+gap,r.right-gap);
+      const cy=side==='top'?r.top-gap:side==='bottom'?r.bottom+gap:
+        along(anchor.y+shift,r.top+gap,r.bottom-gap);
       const button=document.createElement('button');
       button.type='button';button.className='entry-break'+(branchHoveredCardId===edge.to?' card-hovered':'');
       button.dataset.edgeKey=edge.key;button.dataset.destination=edge.to;
-      button.style.left=(cx-18)+'px';button.style.top=(cy-18)+'px';
+      button.dataset.side=side;
+      const spot=portControlPlacement(r,side,cx,cy);
+      button.style.left=spot.left+'px';button.style.top=spot.top+'px';
       const fromName=node(edge.from)?.title||'card anterior';
       const toName=node(edge.to)?.title||'card de destino';
       const label='Romper vínculo de '+fromName+' para '+toName;
@@ -2444,11 +2478,11 @@
     const connectionHtml=ins.map(link=>`<div class="connection-item" data-link-item="${escape(link.id)}"><div class="conn-title">⇢ De: ${escape(node(link.from)?.title||'Origem não encontrada')}</div>
       <div class="connection-controls"><select data-link-mode="${escape(link.id)}" aria-label="Tipo de interligação"><option value="fixed" ${link.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${link.mode==='percent'?'selected':''}>%</option></select><input type="${link.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" data-link-value="${escape(link.id)}" aria-label="${link.mode==='fixed'?'Valor da conexão em reais':'Percentual da conexão'}" value="${link.mode==='fixed'?moneyFromAmount(link.amount):num(link.percent)}"><button type="button" data-link-remove="${escape(link.id)}" title="Excluir interligação" aria-label="Excluir interligação">×</button></div>
       <div class="subhint" style="font-size:10px;color:#89919b;margin-top:6px">Envia ${fmt(linkAmount(link))} para esta caixa</div></div>`).join('');
-    const modeOptions=`<select id="edit-mode" data-edit="mode" aria-label="Tipo de card"><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="sobra" ${n.mode==='sobra'?'selected':''}>Sobra</option><option value="text" ${n.mode==='text'?'selected':''}>Texto</option></select>`;
+    const modeOptions=`<select id="edit-mode" data-edit="mode" aria-label="Tipo de card"><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="sobra" ${n.mode==='sobra'?'selected':''}>Saldo</option><option value="text" ${n.mode==='text'?'selected':''}>Texto</option></select>`;
     const valueField=n.mode==='text'
       ?`<div class="field"><label>Texto do card</label><textarea class="property-text-editor" data-edit-text="${escape(n.id)}" maxlength="6000" rows="5" placeholder="Anotações, títulos e informações...">${escape(n.text||'')}</textarea></div><div class="field"><label>Tipo de card</label>${modeOptions}</div>`
       :n.mode==='sobra'
-        ?`<div class="field"><label>Resultado automático</label><div class="calc-combined"><strong class="property-result-value">${escape(fmt(getAmount(n.id)))}</strong>${modeOptions}</div></div>`
+        ?`<div class="field"><label>Saldo automático</label><div class="calc-combined"><strong class="property-result-value">${escape(fmt(getAmount(n.id)))}</strong>${modeOptions}</div></div>`
         :`<div class="field"><label for="edit-${root||n.mode==='fixed'?'amount':'percent'}">Valor da caixa</label><div class="calc-combined">
           <input id="edit-${root||n.mode==='fixed'?'amount':'percent'}" data-edit="${root||n.mode==='fixed'?'amount':'percent'}" type="${root||n.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" value="${escape(root||n.mode==='fixed'?moneyFromAmount(n.amount):n.percent)}" />
           ${root?'<span class="fixed-unit">R$</span>':modeOptions}
@@ -2635,6 +2669,7 @@
   $('undo').onclick=()=>restore('undo');$('redo').onclick=()=>restore('redo');
   $('zoom-out').onclick=()=>{zoom=Math.max(25,zoom-10);renderCanvas();updateToolbar()};
   $('zoom-in').onclick=()=>{zoom=Math.min(140,zoom+10);renderCanvas();updateToolbar()};
+  $('zoom-fit').onclick=()=>fitAll();
 
   /* Seleção retangular por arraste no fundo vazio do quadro. */
   let selectionRectangle=null,ignoreCanvasClick=false;
@@ -2694,7 +2729,7 @@
     const editing=e.target instanceof HTMLElement&&(e.target.closest('input,textarea,select')||e.target.isContentEditable);
     if((e.ctrlKey||e.metaKey)&&!editing){
       if(e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
-      if(e.key.toLowerCase()==='d'){e.preventDefault();cloneSelected(e.shiftKey);return}
+      if(e.key.toLowerCase()==='a'){e.preventDefault();selectAllVisible();return}
       if(e.key==='0'){e.preventDefault();fitAll();return}
       if(e.key.toLowerCase()==='z'){e.preventDefault();restore('undo')}
       if(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();restore('redo')}
@@ -2762,9 +2797,11 @@
   function toggleToolsMenu(){
     if(!toolsMenu.hidden){hideToolsMenu();return}
     const r=toolsLaunch.getBoundingClientRect();
-    toolsMenu.style.top=Math.min(window.innerHeight-355,r.bottom+6)+'px';
-    toolsMenu.style.left=Math.max(12,Math.min(window.innerWidth-228,r.left))+'px';
-    toolsMenu.hidden=false;toolsLaunch.setAttribute('aria-expanded','true');
+    toolsMenu.hidden=false;
+    // Usar a altura REAL do menu compacto.
+    toolsMenu.style.top=Math.max(8,Math.min(window.innerHeight-toolsMenu.offsetHeight-8,r.bottom+6))+'px';
+    toolsMenu.style.left=Math.max(12,Math.min(window.innerWidth-toolsMenu.offsetWidth-12,r.left))+'px';
+    toolsLaunch.setAttribute('aria-expanded','true');
   }
   toolsLaunch.addEventListener('click',e=>{e.stopPropagation();toggleToolsMenu()});
   document.addEventListener('pointerdown',e=>{
@@ -2784,51 +2821,6 @@
   }
   $('flow-dialog-close').onclick=closeFlowDialog;
   dialog.addEventListener('pointerdown',e=>{if(e.target===dialog)closeFlowDialog()});
-
-  function cloneSelected(withDescendants=false){
-    const selected=[...selectedIds].filter(id=>!!node(id));
-    if(!selected.length){toast('Selecione uma ou mais caixas para duplicar.');return}
-    const chosen=withDescendants?selected.filter(id=>{
-      let n=node(id)?.parentId;
-      while(n){if(selected.includes(n))return false;n=node(n)?.parentId}
-      return true;
-    }):selected;
-    snapshot();const t=tab(),renamed=new Map(),created=[];
-    function copy(id,parentId,recursive,topLevel){
-      const old=t.nodes[id];if(!old)return null;
-      const newId=uid();
-      const clone=JSON.parse(JSON.stringify(old));
-      clone.id=newId;clone.parentId=parentId;clone.children=[];
-      if(topLevel)clone.title=old.title+' (cópia)';
-      delete clone.pos;delete clone.focusPositions;
-      t.nodes[newId]=clone;renamed.set(id,newId);created.push(newId);
-      if(recursive)for(const child of old.children||[]){
-        const childId=copy(child,newId,true,false);
-        if(childId)clone.children.push(childId);
-      }
-      return newId;
-    }
-    for(const id of chosen){
-      const original=t.nodes[id],parent=original.parentId?t.nodes[original.parentId]:null;
-      const copyId=copy(id,original.parentId,withDescendants,true);
-      if(parent){const index=parent.children.indexOf(id);parent.children.splice(index+1,0,copyId);parent.collapsed=false}
-      else t.roots.splice(t.roots.indexOf(id)+1,0,copyId);
-    }
-    // Duplicar um card Sobra nao pode gerar duas capturas do mesmo saldo.
-    for(const id of created){
-      const copy=node(id);
-      if(copy?.mode==='sobra'&&!sobraAllowed(id)){
-        copy.mode='fixed';copy.amount=0;copy.percent=0;
-      }
-    }
-    if(withDescendants){
-      const additional=t.links.filter(link=>renamed.has(link.from)&&renamed.has(link.to))
-        .map(link=>({...link,id:uid(),from:renamed.get(link.from),to:renamed.get(link.to)}));
-      t.links.push(...additional);
-    }
-    t.focusId=null;selectedIds=new Set(chosen.map(id=>renamed.get(id)).filter(Boolean));selectedId=[...selectedIds][0]||null;
-    save();render();toast(withDescendants?'Ramificação duplicada':'Caixa duplicada');
-  }
 
   function focusSearchResult(tabId,id){
     const t=state.tabs.find(t=>t.id===tabId);if(!t||!t.nodes[id])return;
@@ -2946,96 +2938,9 @@
       toast('Backup importado com sucesso');
     }catch(err){toast('Arquivo inválido. Use um backup exportado pelo Flux.')}
   };
-  function openVersions(){
-    openFlowDialog('Histórico de versões',`<button class="flow-dialog-action" id="flow-version-save" type="button">Salvar versão agora</button><div id="flow-version-list" class="flow-dialog-items"></div><p class="flow-dialog-caption">Versões são mantidas neste navegador. Exporte backups para armazenar fora dele.</p>`);
-    const list=$('flow-version-list');
-    function populate(){
-      list.innerHTML=versions.length?versions.map((v,i)=>`<div class="flow-version-row"><div><strong>${escape(v.label)}</strong><small>${escape(new Date(v.date).toLocaleString('pt-BR'))}</small></div><button type="button" data-restore-version="${i}">Restaurar</button></div>`).join(''):'<p class="flow-dialog-caption">Nenhuma versão salva ainda.</p>';
-      list.querySelectorAll('[data-restore-version]').forEach(b=>b.onclick=()=>{
-        const ver=versions[Number(b.dataset.restoreVersion)];
-        if(!ver)return;
-        let backup=null;try{backup=JSON.parse(ver.payload)}catch{}
-        if(!validImportedState(backup)){toast('Versão inválida.');return}
-        if(!confirm('Restaurar a versão de '+new Date(ver.date).toLocaleString('pt-BR')+'? Os dados atuais serão salvos como outra versão.'))return;
-        recordVersion('Antes de restaurar');
-        snapshot();state=cleanImportedState(backup);selectedId=null;selectedIds.clear();cancelLink();
-        save();render();closeFlowDialog();toast('Versão restaurada');
-      });
-    }
-    $('flow-version-save').onclick=()=>{recordVersion('Versão manual');populate();toast('Versão salva')};
-    populate();
-  }
-
-  function auditLiveLayout(){
-    const rects=allVisibleRects(),edges=edgeList(rects),issues=[];
-    if(!rects.size)return {boxes:0,edges:0,issues:[]};
-    for(const [id,a] of rects)for(const [other,b] of rects){
-      if(id>=other)continue;
-      if(overlap(a,b,CARD_GAP-.25))issues.push('Caixas muito próximas: '+(node(id)?.title||id)+' / '+(node(other)?.title||other));
-    }
-    for(const edge of edges){
-      const pts=routeById.get(edge.key);
-      if(!pts||pts.length<2){issues.push('Ligação sem rota: '+edge.from+' → '+edge.to);continue}
-      for(let i=1;i<pts.length;i++){
-        const dx=Math.abs(pts[i].x-pts[i-1].x),dy=Math.abs(pts[i].y-pts[i-1].y);
-        if(dx>.15&&dy>.15)issues.push('Trecho diagonal: '+edge.key);
-        if(dx+dy<.5)issues.push('Microtrecho: '+edge.key);
-      }
-      const end=pts[pts.length-1],prev=pts[pts.length-2];
-      if(Math.hypot(end.x-prev.x,end.y-prev.y)<9.5)issues.push('Trecho da seta menor que 10 px: '+edge.key);
-      const otherRects=[...rects.entries()].filter(([id])=>id!==edge.from&&id!==edge.to)
-        .map(([,r])=>({left:r.left-ROUTE_GAP,right:r.right+ROUTE_GAP,top:r.top-ROUTE_GAP,bottom:r.bottom+ROUTE_GAP}));
-      if(otherRects.length&&!safePolyline(pts,otherRects))issues.push('Linha invade margem protegida: '+edge.key);
-    }
-    return {boxes:rects.size,edges:edges.length,issues:[...new Set(issues)]};
-  }
-  async function runGeometryAudit(){
-    const report=auditLiveLayout();
-    openFlowDialog('Verificação das conexões',`<div id="flow-audit-output" class="flow-dialog-caption">Validando ${report.boxes} caixas e ${report.edges} ligações…</div><div id="flow-audit-details" class="flow-dialog-items"></div>`);
-    const output=$('flow-audit-output'),details=$('flow-audit-details');
-    const edges=edgeList(allVisibleRects());
-    let samples=0,solved=0,alternate=0,failed=0;
-    // Contar 1.000 geometrias VÁLIDAS: descartes por sobreposição não contam.
-    // Quando a porta preferencial falha, verificar se outra porta resolve.
-    // O teste não modifica o projeto nem substitui testes contínuos de CI.
-    const real=allVisibleRects();
-    for(let i=0;samples<1000&&i<2000;i++){
-      if(dialog.hidden||!output.isConnected)return;
-      if(edges.length){
-        const edge=edges[i%edges.length],a=real.get(edge.from),b=real.get(edge.to);
-        if(a&&b){
-          const angle=((i*137.508)%360)*Math.PI/180;
-          const radius=100+(i%17)*24;
-          const ax=250,ay=250;
-          const bX=ax+Math.cos(angle)*radius,bY=ay+Math.sin(angle)*radius;
-          const aa=asRect(ax,ay,a.width,a.height),bb=asRect(bX,bY,b.width,b.height);
-          if(!overlap(aa,bb,CARD_GAP)){
-            const synthetic=new Map([[edge.from,aa],[edge.to,bb]]);
-            const ideal=portChoice(aa,bb);
-            const preferred=connectedPath(edge,synthetic,ideal.from,ideal.to,ideal.fi,ideal.ti);
-            samples++;
-            if(preferred?.path?.length>=2)solved++;
-            else if(chooseShortestRoute(edge,synthetic,false)?.path?.length>=2)alternate++;
-            else failed++;
-          }
-        }
-      }
-      if(i%20===0){
-        output.textContent='Verificação: '+samples+'/1000 geometrias válidas…';
-        await new Promise(resolve=>setTimeout(resolve,0));
-      }
-    }
-    output.textContent=report.boxes+' caixas, '+report.edges+' ligações. '+samples+' geometrias válidas verificadas: '+solved+' rotas preferenciais, '+alternate+' por porta alternativa, '+failed+' sem rota.';
-    if(failed)report.issues.push(failed+' cenários de teste sem rota');
-    if(report.issues.length){
-      details.innerHTML='<strong style="color:#a43c3c">Ocorrências no quadro: '+report.issues.length+'</strong>'+report.issues.slice(0,30).map(x=>'<p>'+escape(x)+'</p>').join('');
-    }else details.innerHTML='<strong style="color:#24624c">Nenhuma violação detectada no quadro atual.</strong>';
-  }
   const toolActions={
-    duplicate:()=>cloneSelected(false),
-    'duplicate-branch':()=>cloneSelected(true),
-    search:openSearch,fit:fitAll,export:exportBackup,import:()=>importInput.click(),
-    versions:openVersions,audit:runGeometryAudit
+    search:openSearch,'select-all':selectAllVisible,
+    export:exportBackup,import:()=>importInput.click()
   };
   toolsMenu.querySelectorAll('[data-tool]').forEach(button=>button.onclick=()=>{
     const action=button.dataset.tool;hideToolsMenu();toolActions[action]?.();
