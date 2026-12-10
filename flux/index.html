@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-selecao-origem-duplicar-aba-v14" />
+<meta name="flux-build" content="2026-12-10-exclusao-multipla-v15" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -2695,20 +2695,29 @@
     cancelLink();save();render();
     toast(remaining?'Vínculo rompido; outras entradas preservadas':'Vínculo rompido · nova origem com valor preservado');
   }
-  function removeNode(id){
-    const n=node(id);if(!n)return;
-    const description=n.children.length
-      ? `Excluir "${n.title}" e todas as distribuições abaixo dela? As ligações associadas também serão removidas.`
-      : `Excluir "${n.title}"? As ligações associadas também serão removidas.`;
-    if(!confirm(description))return;
-    snapshot();const toDelete=new Set();
-    function descend(x){toDelete.add(x);(node(x)?.children||[]).forEach(descend)}
-    descend(id);tab().links=tab().links.filter(l=>!toDelete.has(l.from)&&!toDelete.has(l.to));
-    if(n.parentId){const parent=node(n.parentId);parent.children=parent.children.filter(x=>x!==id);selectedId=parent.id}
-    else {tab().roots=tab().roots.filter(x=>x!==id);tab().rootId=tab().roots[0]||null;selectedId=tab().roots[0]||null}
-    for(const x of toDelete){delete tab().nodes[x];selectedIds.delete(x)}selectedIds=new Set(selectedId?[selectedId]:[]);if(toDelete.has(tab().focusId))tab().focusId=null;cancelLink();
-    save();render();toast('Caixa removida');
+  function removeSelectedNodes(ids=[...selectedIds]){
+    const current=tab(),toDelete=new Set(),pending=[...ids];
+    while(pending.length){
+      const id=pending.pop(),n=current.nodes[id];
+      if(!n||toDelete.has(id))continue;
+      toDelete.add(id);
+      pending.push(...(n.children||[]));
+    }
+    if(!toDelete.size)return;
+    snapshot();
+    for(const n of Object.values(current.nodes)){
+      if(!toDelete.has(n.id))n.children=n.children.filter(id=>!toDelete.has(id));
+    }
+    current.links=current.links.filter(l=>!toDelete.has(l.from)&&!toDelete.has(l.to));
+    current.roots=current.roots.filter(id=>!toDelete.has(id));
+    for(const id of toDelete)delete current.nodes[id];
+    current.rootId=current.roots[0]||null;
+    if(toDelete.has(current.focusId))current.focusId=null;
+    selectedId=null;selectedIds.clear();cancelLink();
+    save();render();
+    toast(toDelete.size===1?'Caixa excluída · Ctrl+Z para desfazer':toDelete.size+' caixas excluídas · Ctrl+Z para desfazer');
   }
+  function removeNode(id){removeSelectedNodes([id])}
   $('add-origin').onclick=addOrigin;
   $('link-box').onclick=()=>{
     if(linkStep){cancelLink();render();return}
@@ -2777,6 +2786,9 @@
     if(e.key==='Escape'&&linkStep){cancelLink();render();return}
     if(e.key==='Escape'&&selectedIds.size&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select'))){selectNodes([]);return}
     const editing=e.target instanceof HTMLElement&&(e.target.closest('input,textarea,select')||e.target.isContentEditable);
+    if((e.key==='Delete'||e.key==='Backspace')&&!editing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&selectedIds.size&&dialog.hidden){
+      e.preventDefault();removeSelectedNodes();return;
+    }
     if((e.ctrlKey||e.metaKey)&&!editing){
       if(e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
       if(e.key.toLowerCase()==='a'){e.preventDefault();selectAllVisible();return}
