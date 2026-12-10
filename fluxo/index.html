@@ -395,10 +395,12 @@
 
 .node.selected,.node.multi-selected,.node.selected.multi-selected{background:#ffe0e0!important;border-left-width:5px!important;border-left-color:#c91f2d!important;border-top-color:#e1e3e8!important;border-right-color:#e1e3e8!important;border-bottom-color:#e1e3e8!important;box-shadow:var(--shadow)!important}
 .node.multi-selected::after{display:none!important}
-/* Invisível no mouse até hover; visível no foco de teclado. */
+/* Botões de ramificação: somente hover e foco de teclado. */
 .branch-toggle .toggle-glyph{opacity:0!important;transform:scale(.86)!important;box-shadow:none!important}
 .branch-toggle:hover .toggle-glyph,.branch-toggle:focus-visible .toggle-glyph{opacity:1!important;transform:scale(1)!important}
-@media(hover:none){.branch-toggle .toggle-glyph{opacity:1!important;transform:scale(1)!important}}
+/* Após clicar, não deixar o +/− aceso enquanto o ponteiro continua no lugar. */
+.branch-toggle.hover-suppressed .toggle-glyph{opacity:0!important;transform:scale(.86)!important}
+@media(hover:none){.branch-toggle .toggle-glyph,.branch-toggle.hover-suppressed .toggle-glyph{opacity:1!important;transform:scale(1)!important}}
 .brand-mark{padding:0;background:transparent;border-radius:0}.brand-mark img{width:36px;height:36px;object-fit:contain;display:block}
 </style>
 </head>
@@ -1382,6 +1384,18 @@
   }
   function planLinks(rects){
     routeById.clear();routingDiagnostics.length=0;usedEndPorts.clear();portDirections.clear();
+    // Saídas recolhidas continuam reservadas: nenhuma nova ligação poderá
+    // entrar nessa mesma porta enquanto o grupo estiver oculto.
+    rects.forEach((rect,id)=>{
+      const n=node(id);
+      if(!n?.children?.length)return;
+      const closed=new Set(edgeCollapseState(n));
+      for(const group of Array.isArray(n.collapsedOutputGroups)?n.collapsedOutputGroups:[]){
+        if(!portIndices(group.side).includes(group.index))continue;
+        if((group.children||[]).some(child=>n.children.includes(child)&&closed.has(child)))
+          reserveDirection(id,group.side,group.index,'out');
+      }
+    });
     const edges=edgeList(rects);
     // Calcular TODOS os filhos individualmente. Não agrupar antes de escolher as portas.
     for(const edge of edges.filter(e=>e.kind==='related')){
@@ -1449,87 +1463,158 @@
     if(routingDiagnostics.length)console.warn('[Fluxo] Falhas de ligação:',routingDiagnostics.join('; '));
     renderBranchControls(rects);
   }
-  // Um botão por conjunto; a âncora vem da porta do card, nunca
-  // do comprimento da linha ou do número de filhos.
-  const BRANCH_TOGGLE_DISTANCE=18.5; // centro a 18,5 px; distância visual (ícone 22 px) reduzida de 15 para 7,5 px
-  function branchAnchorAt(rect,start){
-    if(!start)return null;
-    const candidates=[
-      {side:'left',distance:Math.abs(start.x-rect.left)},
-      {side:'right',distance:Math.abs(start.x-rect.right)},
-      {side:'top',distance:Math.abs(start.y-rect.top)},
-      {side:'bottom',distance:Math.abs(start.y-rect.bottom)}
-    ].sort((a,b)=>a.distance-b.distance);
-    const side=candidates[0].side;
-    const fraction=(side==='left'||side==='right')?
-      (start.y-rect.top)/Math.max(1,rect.height):
-      (start.x-rect.left)/Math.max(1,rect.width);
-    return {side,fraction:Math.max(0,Math.min(1,fraction))};
+  // Controle de distribuição POR PORTA DE SAÍDA (não por card,
+  // nem por cada filho). Uma porta com 1 ou N filhos tem UM botão.
+  // As portas são as 8 âncoras reais do roteador: 3 superior, 3 inferior
+  // e 1 em cada lateral. Não confundir ponto do card com bifurcação da linha.
+  const BRANCH_GLYPH_SIZE=22;
+  const BRANCH_GLYPH_GAP=3; // distância VISUAL da borda, para todos os lados.
+  const BRANCH_TOGGLE_DISTANCE=BRANCH_GLYPH_SIZE/2+BRANCH_GLYPH_GAP;
+  let branchHoverSuppression=null;
+  // A nova versão do botão substitui o elemento após recolher. O clique
+  // não deve deixar um "+"/"−" aceso nem bloquear o hover seguinte.
+  // Limpar a supressão assim que o ponteiro deixar a área de 36×36 px.
+  document.addEventListener('pointermove',event=>{
+    if(!branchHoverSuppression)return;
+    const holder=$('branch-controls');
+    const btn=[...holder.children].find(el=>
+      el.dataset.collapse+'|'+el.dataset.outputPort===branchHoverSuppression);
+    if(!btn){branchHoverSuppression=null;return}
+    const r=btn.getBoundingClientRect();
+    if(event.clientX<r.left||event.clientX>=r.right||
+       event.clientY<r.top||event.clientY>=r.bottom){
+      branchHoverSuppression=null;
+      btn.classList.remove('hover-suppressed');
+    }
+  },{passive:true});
+  function branchPortAnchor(rect,side,index){
+    if(!['left','right','top','bottom'].includes(side))return null;
+    if(!portIndices(side).includes(index))return null;
+    return {side,index,fraction:fixedFraction(rect,side,index)};
   }
   function branchToggleCenter(rect,anchor){
-    const side=['left','right','top','bottom'].includes(anchor?.side)?anchor.side:'bottom';
-    const f=Number.isFinite(anchor?.fraction)?Math.max(0,Math.min(1,anchor.fraction)):.5;
+    const side=anchor.side,f=anchor.fraction;
     if(side==='left')return {x:rect.left-BRANCH_TOGGLE_DISTANCE,y:rect.top+rect.height*f};
     if(side==='right')return {x:rect.right+BRANCH_TOGGLE_DISTANCE,y:rect.top+rect.height*f};
     if(side==='top')return {x:rect.left+rect.width*f,y:rect.top-BRANCH_TOGGLE_DISTANCE};
     return {x:rect.left+rect.width*f,y:rect.bottom+BRANCH_TOGGLE_DISTANCE};
   }
-  function toggleBranch(id,anchor){
-    const n=node(id);if(!n?.children?.length)return;
+  function legacyCollapsedAnchor(n,rect){
+    const raw=n.collapseToggleAnchor;
+    let side=raw?.side;
+    let fraction=Number.isFinite(raw?.fraction)?raw.fraction:.5;
+    if(!['left','right','top','bottom'].includes(side)&&n.collapseToggleOffset){
+      const {dx=0,dy=0}=n.collapseToggleOffset;
+      side=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'top':'bottom');
+      fraction=.5;
+    }
+    if(!['left','right','top','bottom'].includes(side))side='bottom';
+    const index=portIndices(side).reduce((best,i)=>
+      Math.abs(fixedFraction(rect,side,i)-fraction)<
+      Math.abs(fixedFraction(rect,side,best)-fraction)?i:best,portIndices(side)[0]);
+    return branchPortAnchor(rect,side,index);
+  }
+  function toggleBranchPort(parentId,side,index,children){
+    const n=node(parentId);if(!n?.children?.length)return;
+    const target=new Set(children.filter(id=>n.children.includes(id)));
+    if(!target.size)return;
     const closed=new Set(edgeCollapseState(n));
-    const fullyClosed=n.children.every(child=>closed.has(child));
+    const fullyClosed=[...target].every(id=>closed.has(id));
     snapshot();
-    n.collapsedEdges=fullyClosed?[]:[...n.children];
+    if(fullyClosed){for(const id of target)closed.delete(id)}
+    else{for(const id of target)closed.add(id)}
+    // Armazenar exatamente quais filhos foram recolhidos por ESTA porta.
+    // O grupo oculto continuará existindo mesmo sem os trajetos no SVG.
+    const existing=Array.isArray(n.collapsedOutputGroups)?n.collapsedOutputGroups:[];
+    n.collapsedOutputGroups=existing.map(group=>({
+      side:group.side,index:group.index,
+      children:(group.children||[]).filter(id=>n.children.includes(id)&&!target.has(id)&&closed.has(id))
+    })).filter(group=>group.children.length);
+    if(!fullyClosed)n.collapsedOutputGroups.push({side,index,children:[...target]});
+    n.collapsedEdges=n.children.filter(id=>closed.has(id));
     n.collapsed=false;
-    if(anchor)n.collapseToggleAnchor=anchor;
+    // Sem posicionamento global e sem centro padrão após recolher:
+    // cada grupo guarda a própria porta de saída.
     save();renderCanvas();
-    toast(fullyClosed?'Distribuições expandidas':'Distribuições recolhidas');
+    toast(fullyClosed?'Ramificação expandida':'Ramificação recolhida');
   }
   function renderBranchControls(rects){
-    const holder=$('branch-controls');holder.replaceChildren();
+    const holder=$('branch-controls');
+    holder.replaceChildren();
     rects.forEach((rect,id)=>{
       const n=node(id);if(!n?.children?.length)return;
       const closed=new Set(edgeCollapseState(n));
-      const fullyClosed=n.children.every(child=>closed.has(child));
-      // A primeira porta de saída visível determina a face e o alinhamento.
-      // Ao ocultar as linhas, preservar o lado/âncora, mas NÃO uma distância
-      // em coordenadas absolutas: o espaço até a borda continua constante.
-      let anchor=null;
-      if(!fullyClosed){
-        const prefix='parent:'+id+'→';
-        const trunk=sharedTrunks.find(t=>t.from===id&&t.edges?.some(key=>key.startsWith(prefix))&&t.points?.length>1);
-        let pts=trunk?.points;
-        if(!pts){
-          for(const child of n.children){
-            if(closed.has(child))continue;
-            const route=routeById.get(prefix+child);
-            if(route?.length>1){pts=route;break}
-          }
+      const groups=new Map();
+      const tracked=new Set();
+      const add=(side,index,child)=>{
+        const anchor=branchPortAnchor(rect,side,index);
+        if(!anchor)return;
+        const key=side+':'+index;
+        if(!groups.has(key))groups.set(key,{anchor,children:new Set()});
+        groups.get(key).children.add(child);
+        tracked.add(child);
+      };
+      // Primeiro os grupos recolhidos (não possuem mais linha visível).
+      for(const group of Array.isArray(n.collapsedOutputGroups)?n.collapsedOutputGroups:[]){
+        for(const child of group.children||[]){
+          if(n.children.includes(child)&&closed.has(child))add(group.side,group.index,child);
         }
-        if(pts?.length>1)anchor=branchAnchorAt(rect,pts[0]);
       }
-      anchor ||= n.collapseToggleAnchor;
-      if(!anchor&&n.collapseToggleOffset){
-        // Compatibilidade de projetos salvos pela versão anterior.
-        const {dx=0,dy=0}=n.collapseToggleOffset;
-        const side=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'top':'bottom');
-        anchor={side,fraction:.5};
+      // Agora cada filho visível entra no grupo da porta de SAÍDA real
+      // calculada pelo roteador. Irmãos na mesma porta compartilham controle.
+      for(const child of n.children){
+        if(closed.has(child))continue;
+        const port=connectionPorts.get('parent:'+id+'→'+child);
+        if(port&&routeById.has('parent:'+id+'→'+child))
+          add(port.fromSide,port.fi,child);
       }
-      anchor ||= {side:'bottom',fraction:.5};
-      const {x,y}=branchToggleCenter(rect,anchor);
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='branch-toggle'+(fullyClosed?' is-collapsed':'');
-      button.dataset.collapse=id;
-      button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
-      const label=(fullyClosed?'Expandir':'Recolher')+' todas as distribuições de '+n.title;
-      button.title=label;button.setAttribute('aria-label',label);
-      button.setAttribute('aria-expanded',String(!fullyClosed));
-      const glyph=document.createElement('span');
-      glyph.className='toggle-glyph';glyph.textContent=fullyClosed?'▸':'−';
-      button.append(glyph);
-      button.addEventListener('click',()=>toggleBranch(id,anchor));
-      holder.append(button);
+      // Compatibilidade com dados salvos antes dos grupos por porta:
+      // filhos ocultos sem metadados continuam acessíveis para expansão.
+      const orphaned=n.children.filter(child=>closed.has(child)&&!tracked.has(child));
+      if(orphaned.length){
+        const legacy=legacyCollapsedAnchor(n,rect);
+        for(const child of orphaned)add(legacy.side,legacy.index,child);
+      }
+      for(const [portKey,group] of groups){
+        const members=[...group.children];
+        const fullyClosed=members.every(child=>closed.has(child));
+        const {x,y}=branchToggleCenter(rect,group.anchor);
+        const controlKey=id+'|'+portKey;
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='branch-toggle'+(fullyClosed?' is-collapsed':'')+
+          (branchHoverSuppression===controlKey?' hover-suppressed':'');
+        button.dataset.collapse=id;
+        button.dataset.outputPort=portKey;
+        button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
+        const sideLabel={left:'esquerda',right:'direita',top:'superior',bottom:'inferior'}[group.anchor.side];
+        const label=(fullyClosed?'Expandir':'Recolher')+' distribuições de '+n.title+' · saída '+sideLabel+
+          ' ('+members.length+')';
+        button.title=label;
+        button.setAttribute('aria-label',label);
+        button.setAttribute('aria-expanded',String(!fullyClosed));
+        const glyph=document.createElement('span');
+        glyph.className='toggle-glyph';
+        glyph.textContent=fullyClosed?'▸':'−';
+        button.append(glyph);
+        button.addEventListener('click',event=>{
+          event.stopPropagation();
+          // Depois de clicar, manter invisível até o ponteiro sair e
+          // voltar; isso evita o ícone + permanecer aparentemente aceso.
+          if(event.detail>0){
+            branchHoverSuppression=controlKey;
+            button.blur();
+          }
+          toggleBranchPort(id,group.anchor.side,group.anchor.index,members);
+        });
+        button.addEventListener('pointerleave',()=>{
+          if(branchHoverSuppression===controlKey){
+            branchHoverSuppression=null;
+            button.classList.remove('hover-suppressed');
+          }
+        });
+        holder.append(button);
+      }
     });
   }
   function showGuide(y,left,right){
