@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-ferramentas-saldo-controles-v12" />
+<meta name="flux-build" content="2026-12-10-origem-como-distribuicao-v13" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -2591,10 +2591,34 @@
   function addLink(from,to){
     const src=node(from),dst=node(to);
     if(!src||!dst)return;
-    if(isRoot(dst)){toast('Escolha uma distribuição como destino, não uma origem');return}
     if(dst.parentId===from){toast('Essas caixas já estão ligadas pela distribuição principal');return}
     if(tab().links.some(l=>l.from===from&&l.to===to)){toast('Essa ligação já existe');return}
     if(reachable(to,from)){toast('Essa ligação criaria um ciclo entre as caixas');return}
+    if(isRoot(dst)){
+      // Uma origem pode se tornar continuação de qualquer card do fluxo.
+      // A ligação passa a ser uma distribuição comum, não um repasse
+      // adicional: o valor que já existia na origem permanece FIXO.
+      const t=tab(),priorRects=allVisibleRects();
+      snapshot();
+      t.roots=t.roots.filter(id=>id!==to);
+      t.rootId=t.roots[0]||null;
+      dst.parentId=from;
+      dst.mode='fixed';
+      dst.amount=clamp(dst.amount);
+      dst.percent=0;
+      if(!src.children.includes(to))src.children.push(to);
+      // Não reabrir ramificações que o usuário já recolheu.
+      // Apenas o novo filho precisa ficar visível.
+      src.collapsedEdges=(src.collapsedEdges||[]).filter(id=>id!==to);
+      for(const [id,rect] of priorRects){
+        const n=node(id);
+        if(n)saveVisualPosition(n,{x:Math.round(rect.x),y:Math.round(rect.y)});
+      }
+      selectedId=to;selectedIds=new Set([to]);
+      cancelLink();save();render();
+      toast('Origem vinculada como distribuição Fixo · valor preservado');
+      return;
+    }
     snapshot();tab().links.push({id:uid(),from,to,mode:'fixed',amount:0,percent:0});
     selectedId=to;selectedIds=new Set([to]);cancelLink();save();render();toast('Interligação criada · defina o valor no painel lateral');
     const input=$('properties-content').querySelector('[data-link-value]');input?.focus();input?.select();
