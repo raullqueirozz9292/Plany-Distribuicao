@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-exclusao-multipla-v15" />
+<meta name="flux-build" content="2026-12-10-excluir-aba-v16" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -20,6 +20,17 @@
   .brand-wrap{display:flex;align-items:center;gap:13px}.brand-mark{width:36px;height:36px;background:#fff;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#16181c;font-size:10px;font-weight:750;letter-spacing:-6px;padding-right:6px}.brand{font-weight:800;letter-spacing:-.6px;font-size:20px}.badge{background:#33363d;border:1px solid #484b53;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:5px 8px;border-radius:5px;color:#d7d9df;margin-left:2px}.top-right{display:flex;gap:18px;align-items:center;color:#b6b9c2;font-size:12px}.top-right .status-dot{height:7px;width:7px;display:inline-block;background:#69b58b;border-radius:50%;margin-right:7px}.top-right button{border:1px solid #565a62;background:transparent;color:#f2f2f2;padding:9px 13px;border-radius:8px;font-size:12px}
   .app{height:calc(100vh - 66px);min-height:540px;display:grid;grid-template-columns:minmax(0,1fr) 318px}
   .left{min-width:0;display:flex;flex-direction:column}.tabs{height:59px;display:flex;align-items:end;gap:5px;padding:0 20px 0 10px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0}.tab{height:43px;display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:185px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:transparent;padding:0 16px;color:#666b75;font-size:13px}.tab.active{color:#181a20;background:#f7f8fa;font-weight:750;border-color:var(--line);position:relative}.tab.active::after{content:"";position:absolute;bottom:-2px;height:3px;background:#f7f8fa;left:0;right:0}.tab .tab-dot{width:7px;height:7px;border-radius:2px;background:#c3c6cd;flex-shrink:0}.tab.active .tab-dot{background:var(--accent)}.add-tab{margin:0 0 8px 8px;width:28px;height:28px;border:0;background:transparent;color:#5b606a;font-size:23px;border-radius:6px}.add-tab:hover,.icon-btn:hover{background:#e9ebef}
+  .tab-item{position:relative;display:flex;align-items:stretch;flex:0 0 auto;max-width:205px;height:43px}
+  .tab-item .tab{height:43px;max-width:205px;padding:0 36px 0 16px;min-width:0}
+  .tab-item .tab-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .tab-item .tab-close{position:absolute;z-index:2;right:6px;top:9px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#7b8088;display:grid;place-items:center;font-size:17px;line-height:1;cursor:pointer}
+  .tab-item .tab-close:hover,.tab-item .tab-close:focus-visible{background:#e5e7eb;color:#a5282d}
+  .tab-item .tab.active+.tab-close{color:#535861}
+  .tab-item .tab.active+.tab-close:hover{color:#a5282d}
+  .duplicate-tab-icon{display:inline-block;position:relative;width:14px;height:13px;margin-right:6px;font-size:0;vertical-align:middle}
+  .duplicate-tab-icon::before,.duplicate-tab-icon::after{content:"";position:absolute;width:9px;height:9px;border:1.5px solid currentColor;border-radius:2px}
+  .duplicate-tab-icon::before{left:0;top:0}
+  .duplicate-tab-icon::after{left:4px;top:3px;background:white}
   .toolbar{height:74px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 10px;gap:10px;flex-shrink:0}.toolbar-left{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border:1px solid #dfe1e5;background:#fff;border-radius:9px;color:#24262d;font-weight:650;font-size:13px;white-space:nowrap}.btn:hover{background:#f5f5f6}.btn.primary{background:#17191e;color:#fff;border-color:#a63b39;box-shadow:0 0 0 1px rgba(183,57,56,.05)}.btn.primary:hover{background:#34363d}.btn.ghost{background:#f7f8fa}.btn.small{padding:8px 10px}.toolbar-right{display:flex;gap:7px;align-items:center}.icon-btn{width:34px;height:34px;border:none;background:transparent;border-radius:8px;display:grid;place-items:center;color:#626771;font-size:19px}.separator{width:1px;height:23px;background:#e2e4e7;margin:0 3px}
   .canvas{position:relative;overflow:auto;flex:1;background-color:#f7f8fa;background-image:radial-gradient(#dcdfe5 0.8px,transparent .8px);background-size:22px 22px}.canvas-intro{position:sticky;left:10px;top:0;padding:26px 0 0 26px;z-index:1;width:max-content;pointer-events:none}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.65px;font-weight:750;color:#888e99}.canvas-intro h1{font-size:21px;letter-spacing:-.6px;margin:6px 0 7px}.canvas-intro p{font-size:12px;color:#898e97;margin:0;max-width:550px;line-height:1.5}
   .world{position:relative;display:block;width:max-content;min-width:100%;min-height:410px;padding:42px 55px 95px;isolation:isolate;zoom:1}.tree{position:relative;display:flex;align-items:center;justify-content:center;width:max-content;min-width:236px;min-height:180px;margin:0 auto;z-index:2}.branch{display:flex;flex-direction:column;align-items:center;width:max-content;flex-shrink:0}.child-list{margin-top:68px;display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:38px;width:max-content;flex-shrink:0}.lines{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
@@ -495,7 +506,7 @@
 <div class="flow-tools-menu" id="flow-tools-menu" hidden role="menu" aria-label="Ferramentas do Flux">
  <button type="button" data-tool="search" role="menuitem">⌕ Localizar caixa</button>
  <button type="button" data-tool="select-all" role="menuitem">□ Selecionar tudo</button>
- <button type="button" data-tool="duplicate-tab" role="menuitem">▣ Duplicar aba</button>
+ <button type="button" data-tool="duplicate-tab" role="menuitem"><span class="duplicate-tab-icon" aria-hidden="true">▢</span> Duplicar aba</button>
  <div class="menu-sep"></div>
  <button type="button" data-tool="export" role="menuitem">↓ Exportar backup</button>
  <button type="button" data-tool="import" role="menuitem">↑ Importar backup</button>
@@ -713,7 +724,7 @@
   function renderTabs(){
     if(tabSwitchTimer){clearTimeout(tabSwitchTimer);tabSwitchTimer=null}
     const holder=$('tabs');
-    holder.innerHTML=state.tabs.map(t=>`<button type="button" class="tab ${t.id===state.activeTab?'active':''}" data-tab="${escape(t.id)}" title="Clique para abrir; dois cliques para editar o nome"><span class="tab-dot"></span><span class="tab-name">${escape(t.title)}</span></button>`).join('')+
+    holder.innerHTML=state.tabs.map(t=>`<span class="tab-item"><button type="button" class="tab ${t.id===state.activeTab?'active':''}" data-tab="${escape(t.id)}" title="Clique para abrir; dois cliques para editar o nome"><span class="tab-dot"></span><span class="tab-name">${escape(t.title)}</span></button><button class="tab-close" type="button" data-close-tab="${escape(t.id)}" title="Excluir aba ${escape(t.title)}" aria-label="Excluir aba ${escape(t.title)}">×</button></span>`).join('')+
       '<button type="button" class="add-tab" id="plus-tab" title="Criar nova aba" aria-label="Criar nova aba">＋</button>';
     holder.querySelectorAll('[data-tab]').forEach(button=>{
       const id=button.dataset.tab;
@@ -751,6 +762,24 @@
         input.addEventListener('blur',()=>finish(true));
         input.focus();input.select();
       });
+    });
+    holder.querySelectorAll('[data-close-tab]').forEach(button=>button.onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      if(tabSwitchTimer){clearTimeout(tabSwitchTimer);tabSwitchTimer=null}
+      const id=button.dataset.closeTab;
+      const index=state.tabs.findIndex(t=>t.id===id);
+      if(index<0)return;
+      snapshot();
+      state.tabs.splice(index,1);
+      if(!state.tabs.length){
+        const freshId=uid();
+        state.tabs.push({id:freshId,title:'Nova aba 1',rootId:null,roots:[],links:[],nodes:{}});
+      }
+      if(state.activeTab===id){
+        state.activeTab=state.tabs[Math.min(index,state.tabs.length-1)].id;
+      }
+      selectedId=null;selectedIds.clear();cancelLink();
+      save();render();toast('Aba excluída · Ctrl+Z para desfazer');
     });
     holder.querySelector('#plus-tab').onclick=()=>{
       snapshot();const id=uid();state.tabs.push({id,title:`Nova aba ${state.tabs.length+1}`,rootId:null,roots:[],links:[],nodes:{}});
