@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fluxo — Editor visual</title>
+<meta name="theme-color" content="#17191e" />
+<meta name="application-name" content="Fluxo" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
+
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png" />
+<link rel="icon" href="./favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+
+
+<style>
+  :root{--ink:#191c22;--muted:#717682;--line:#e5e7eb;--soft:#f6f7f9;--accent:#b93334;--white:#fff;--shadow:0 9px 28px rgba(24,28,37,.055)}
+  *{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.4}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b93334;outline-offset:2px}input,select{min-width:0}
+  .topbar{height:66px;background:#16181c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px;gap:16px}
+  .brand-wrap{display:flex;align-items:center;gap:13px}.brand-mark{width:36px;height:36px;background:#fff;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#16181c;font-size:10px;font-weight:750;letter-spacing:-6px;padding-right:6px}.brand{font-weight:800;letter-spacing:-.6px;font-size:20px}.badge{background:#33363d;border:1px solid #484b53;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:5px 8px;border-radius:5px;color:#d7d9df;margin-left:2px}.top-right{display:flex;gap:18px;align-items:center;color:#b6b9c2;font-size:12px}.top-right .status-dot{height:7px;width:7px;display:inline-block;background:#69b58b;border-radius:50%;margin-right:7px}.top-right button{border:1px solid #565a62;background:transparent;color:#f2f2f2;padding:9px 13px;border-radius:8px;font-size:12px}
+  .app{height:calc(100vh - 66px);min-height:540px;display:grid;grid-template-columns:minmax(0,1fr) 318px}
+  .left{min-width:0;display:flex;flex-direction:column}.tabs{height:59px;display:flex;align-items:end;gap:5px;padding:0 20px 0 10px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0}.tab{height:43px;display:flex;align-items:center;gap:7px;white-space:nowrap;max-width:185px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:transparent;padding:0 16px;color:#666b75;font-size:13px}.tab.active{color:#181a20;background:#f7f8fa;font-weight:750;border-color:var(--line);position:relative}.tab.active::after{content:"";position:absolute;bottom:-2px;height:3px;background:#f7f8fa;left:0;right:0}.tab .tab-dot{width:7px;height:7px;border-radius:2px;background:#c3c6cd;flex-shrink:0}.tab.active .tab-dot{background:var(--accent)}.add-tab{margin:0 0 8px 8px;width:28px;height:28px;border:0;background:transparent;color:#5b606a;font-size:23px;border-radius:6px}.add-tab:hover,.icon-btn:hover{background:#e9ebef}
+  .toolbar{height:74px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 10px;gap:10px;flex-shrink:0}.toolbar-left{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border:1px solid #dfe1e5;background:#fff;border-radius:9px;color:#24262d;font-weight:650;font-size:13px;white-space:nowrap}.btn:hover{background:#f5f5f6}.btn.primary{background:#17191e;color:#fff;border-color:#a63b39;box-shadow:0 0 0 1px rgba(183,57,56,.05)}.btn.primary:hover{background:#34363d}.btn.ghost{background:#f7f8fa}.btn.small{padding:8px 10px}.toolbar-right{display:flex;gap:7px;align-items:center}.icon-btn{width:34px;height:34px;border:none;background:transparent;border-radius:8px;display:grid;place-items:center;color:#626771;font-size:19px}.separator{width:1px;height:23px;background:#e2e4e7;margin:0 3px}
+  .canvas{position:relative;overflow:auto;flex:1;background-color:#f7f8fa;background-image:radial-gradient(#dcdfe5 0.8px,transparent .8px);background-size:22px 22px}.canvas-intro{position:sticky;left:10px;top:0;padding:26px 0 0 26px;z-index:1;width:max-content;pointer-events:none}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.65px;font-weight:750;color:#888e99}.canvas-intro h1{font-size:21px;letter-spacing:-.6px;margin:6px 0 7px}.canvas-intro p{font-size:12px;color:#898e97;margin:0;max-width:550px;line-height:1.5}
+  .world{position:relative;display:block;width:max-content;min-width:100%;min-height:410px;padding:42px 55px 95px;isolation:isolate;zoom:1}.tree{position:relative;display:flex;align-items:center;justify-content:center;width:max-content;min-width:236px;min-height:180px;margin:0 auto;z-index:2}.branch{display:flex;flex-direction:column;align-items:center;width:max-content;flex-shrink:0}.child-list{margin-top:68px;display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:38px;width:max-content;flex-shrink:0}.lines{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
+  .node{width:236px;flex-shrink:0;background:#fff;border:1px solid #e1e3e8;border-left:4px solid var(--node-color,#252831);border-radius:12px;box-shadow:var(--shadow);position:relative;transition:box-shadow .15s, border-color .15s;cursor:pointer}.node:hover{box-shadow:0 9px 30px rgba(24,28,37,.12)}.node.selected{border-top-color:#b73736;border-right-color:#b73736;border-bottom-color:#b73736;box-shadow:0 0 0 3px rgba(187,50,47,.10),var(--shadow)}.node.error{border-color:#d65d48}.node-top{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:16px 16px 11px}.node-label{font-weight:750;font-size:13px;line-height:1.35;overflow-wrap:anywhere}.node-type{color:#7c828d;text-transform:uppercase;letter-spacing:1.0px;font-size:9px;white-space:nowrap;font-weight:700}.node-value{font-size:10px;font-weight:780;letter-spacing:-1px;padding:0 16px 3px;white-space:nowrap}.node-sub{color:#818792;font-size:11px;padding:2px 16px 13px;white-space:nowrap}.node-bottom{border-top:1px solid #f0f1f3;display:flex;align-items:center;justify-content:space-between;padding:9px 11px 9px 13px;color:#777d86;font-size:11px;gap:5px}.node-bottom .free{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.node-actions{display:flex;align-items:center;gap:4px}.tiny-btn{border:none;background:#f4f5f7;color:#4a505b;border-radius:6px;padding:4px 7px;font-size:13px;line-height:1.2;font-weight:750}.tiny-btn:hover{background:#e6e8ec}.tiny-btn.cta{color:#a83838;background:#fff1f1}.tiny-btn.cta:hover{background:#fae0df}.collapse-badge{font-size:10px;background:#ebedf0;color:#5e646e;border-radius:5px;padding:3px 6px}.error-text{color:#ae3c3c!important}
+  /* Seleção múltipla discreta: sem contorno vermelho nem sobreposição dos textos. */
+  .node.selected{border-top-color:#e1e3e8;border-right-color:#e1e3e8;border-bottom-color:#e1e3e8;box-shadow:0 8px 22px rgba(24,28,37,.085);background:#f8f8f9}
+  .node.multi-selected{background:#f1f2f4;box-shadow:0 8px 22px rgba(24,28,37,.12)}
+  .node.multi-selected::after{content:"✓";position:absolute;top:-8px;left:-10px;background:#24272d;color:white;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:10px;font-weight:700;pointer-events:none}
+  .node-drag-grip{position:absolute;left:5px;top:28px;color:#999fa9;font-size:12px;letter-spacing:-2px;line-height:1;cursor:grab;user-select:none;touch-action:none}
+  .node.dragging,.node.dragging .node-drag-grip{cursor:grabbing}
+  .multi-selection-info{font-size:11px;color:#696f7a;white-space:nowrap;margin-right:7px}
+  .multi-selection-info[hidden]{display:none}
+  .empty{max-width:470px;min-height:260px;display:flex;justify-content:center;align-items:center;text-align:center;flex-direction:column;padding:30px 50px;background:white;border:1px dashed #c6cad3;border-radius:16px;margin:35px 0 0 15px}.empty .circle{border-radius:14px;background:#f0f0f3;color:#292b32;width:54px;height:54px;font-size:30px;display:grid;place-items:center}.empty h2{font-size:19px;margin:18px 0 8px}.empty p{color:#828793;line-height:1.6;margin:0 0 20px;font-size:13px}
+  .right{background:#fff;border-left:1px solid #e1e3e6;overflow:auto;display:flex;flex-direction:column;scrollbar-width:thin}.right-section{padding:28px 10px;border-bottom:1px solid #ededf0}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:23px}.section-head h2{font-size:13px;letter-spacing:-.1px;margin:0;font-weight:780}.section-head span{color:#90959f;font-size:11px}.amount-title{font-size:11px;color:#7c828b;margin-bottom:7px}.total-value{font-size:30px;letter-spacing:-1.1px;font-weight:790;margin-bottom:27px}.metric{display:flex;align-items:center;justify-content:space-between;margin:18px 0;font-size:12px;color:#777d86}.metric strong{color:#2a2c33;font-size:15px;font-weight:750}.metric.available{margin-top:22px}.metric.available strong{color:#24624c;font-size:19px;letter-spacing:-.4px}.track{width:100%;height:8px;background:#ebedf0;overflow:hidden;border-radius:20px;margin-top:13px}.fill{height:100%;width:0;background:#202328;border-radius:20px;transition:width .2s}.legend{display:flex;justify-content:space-between;color:#8b909b;font-size:10px;margin-top:9px}.hint{font-size:11px;color:#878c96;line-height:1.6;margin:14px 0 0}.right-section.properties{flex:1}.field{margin:15px 0}.field label{font-size:11px;color:#656b75;display:block;margin-bottom:7px;font-weight:650}.field input,.field select{width:100%;height:39px;border:1px solid #dfe1e5;border-radius:8px;padding:0 11px;background:#fff;color:#242831;font-size:13px}.field .subhint{font-size:10px;color:#9398a1;margin:7px 0 0;line-height:1.45}.fields-2{display:flex;gap:10px}.fields-2 > .field{flex:1;min-width:0}.colors{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:3px 0}.color{width:10px;height:10px;border-radius:7px;border:2px solid white;box-shadow:0 0 0 1px #e1e3e8}.color.active{box-shadow:0 0 0 2px #3b3c44}.properties-empty{text-align:center;padding:10px 8px;color:#8b8f98;font-size:12px;line-height:1.65}.properties-empty .illus{font-size:27px;display:block;margin-bottom:11px;color:#b3b5be}.danger{color:#b3393b;border:1px solid #f0d6d6;background:#fff;font-size:12px;border-radius:8px;padding:10px 12px}.danger:hover{background:#fff4f4}.row-actions{display:flex;gap:9px;align-items:center;justify-content:space-between;margin-top:26px}.mini-note{padding:14px 10px 22px;color:#9095a0;font-size:10px;line-height:1.6}.pill{display:inline-block;font-size:10px;color:#6f7581;border-radius:4px;background:#f1f2f4;padding:4px 7px}
+  .toast{position:fixed;bottom:10px;left:30px;padding:11px 16px;background:#22252b;color:#fff;border-radius:8px;box-shadow:0 10px 26px #0002;z-index:99;font-size:12px;opacity:0;pointer-events:none;transform:translateY(9px);transition:all .2s}.toast.visible{opacity:1;transform:translateY(0)}
+  /* Fluxograma em coluna: a lateral de configuração permanece intocada. */
+  .world{width:100%;min-width:100%;padding:38px 45px 120px;display:flex;justify-content:center;align-items:flex-start}
+  .tree{display:block;min-height:180px;min-width:236px;width:max-content;max-width:none;margin:0}
+  .branch{display:flex;flex-direction:column;align-items:flex-start;width:max-content;min-width:236px;position:relative}
+  .child-list{display:flex;flex-direction:column;align-items:flex-start;width:max-content;gap:18px;position:relative;margin:10px 0 0 26px;padding-left:10px}
+  .child-list::before{content:"";position:absolute;top:-10px;left:0;height:var(--trunk-height, 76px);border-left:2px solid #c5c9d0;pointer-events:none}
+  .child-list > .branch::before{content:"";position:absolute;top:37px;left:-10px;width:10px;border-top:2px solid #c5c9d0;pointer-events:none}
+  .lines{display:none}
+  .right{min-width:0;min-height:0}
+  .left{min-height:0}
+  .canvas{min-height:0}
+  /* O painel de propriedades fica na lateral inclusive nas janelas menores. */
+  @media(max-width:720px){.app{display:grid;grid-template-columns:minmax(410px,1fr) 278px;min-width:688px;height:calc(100vh - 66px);min-height:540px}.left{min-height:0}.right{border-left:1px solid var(--line);border-top:0;overflow:auto}.canvas{min-height:0}.world{padding:38px 10px 90px}.child-list{gap:18px;margin:10px 0 0 26px}.right-section{padding:20px}}
+
+  /* Cartões compactos: somente nome, valor e regra breve. Detalhes permanecem no editor lateral. */
+  .node{width:212px;min-height:76px;border-radius:9px;border-left-width:3px}
+  .node-top{padding:11px 10px 4px 12px;gap:6px;min-height:30px}
+  .node-label{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;line-height:1.2}
+  .node-type{font-size:9px;letter-spacing:.15px;text-transform:none;font-weight:700;max-width:73px;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+  .node-main{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:1px 9px 10px 12px}
+  .node-value{display:block;min-width:0;font-size:17px;font-weight:780;letter-spacing:-.65px;padding:0;white-space:nowrap;line-height:1.35;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+  .node-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+  .tiny-btn{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 5px;font-size:13px;border-radius:6px}
+  .child-list{gap:13px;margin-top:22px;margin-left:10px;padding-left:22px}
+  .child-list::before{top:-22px}
+  .child-list>.branch::before{top:37px;left:-22px;width:22px}
+  .branch{min-width:212px}
+  .tree{min-width:212px}
+  .world{padding-top:32px}
+  .node.selected{box-shadow:0 0 0 2px rgba(187,50,47,.11),var(--shadow)}
+  @media(max-width:720px){.child-list{gap:13px;margin:22px 0 0 10px}.world{padding-top:32px}}
+  /* Várias origens, todas em crescimento vertical por recuo de nível. */
+  .roots-stack{display:flex;flex-direction:column;align-items:flex-start;gap:44px;position:relative}
+  .roots-stack>.branch+.branch{padding-top:25px;border-top:0}
+  .node.in-link-mode{outline:2px dashed #a63b39;outline-offset:3px}
+  .node.link-target{outline:2px dashed #507592;outline-offset:3px;cursor:crosshair}
+  .btn.linking{background:#fff3f3;color:#a23232;border-color:#d58b8b}
+  .link-mark{color:#4d7091;font-size:10px;font-weight:750;white-space:nowrap}
+  .connection-list{display:flex;flex-direction:column;gap:10px;margin-top:15px}
+  .connection-item{border:1px solid #e0e4e8;border-radius:9px;padding:11px 10px;background:#fafbfc}
+  .connection-item .conn-title{font-size:11px;color:#545d6b;margin-bottom:8px;font-weight:700;overflow-wrap:anywhere}
+  .connection-controls{display:flex;gap:7px;align-items:center}
+  .connection-controls select{flex:1;min-width:0;max-width:104px}
+  .connection-controls input{min-width:0;flex:1;width:70px}
+  .connection-controls input,.connection-controls select{height:34px;border:1px solid #dfe1e5;border-radius:6px;padding:0 7px;font-size:12px;background:white}
+  .connection-controls button{border:1px solid #f0d6d6;background:#fff;color:#a33;border-radius:6px;width:33px;height:34px;flex-shrink:0}
+  .link-instructions{color:#647084;background:#f1f4f8;border:1px solid #dae3ef;border-radius:8px;padding:10px 11px;font-size:12px;line-height:1.5;margin:0 0 13px}
+  .link-line{fill:none;stroke:#6587a7;stroke-width:1.8;stroke-dasharray:5 5;opacity:.85;vector-effect:non-scaling-stroke}
+  .link-arrow{fill:#6587a7}
+  .lines{display:block;position:absolute;inset:0;overflow:visible;z-index:1;pointer-events:none}
+  .tree{z-index:2}
+  .mobile-warning{display:none}
+  @media(max-width:1050px){.app{grid-template-columns:minmax(0,1fr) 278px}.right-section{padding:23px 18px}.toolbar{padding:11px 14px}.topbar{padding:0 16px}.world{padding-left:35px;padding-right:35px}}
+  @media(max-width:720px){.app{display:flex;flex-direction:column;height:auto;min-height:calc(100vh - 66px)}.left{min-height:520px}.right{border-left:0;border-top:1px solid var(--line);overflow:visible}.canvas{min-height:390px}.top-right span{display:none}.toolbar-right .separator{display:none}.toolbar .btn{padding:9px 10px}.tabs{padding-left:14px}.canvas-intro{padding-left:15px}.world{padding:40px 26px 60px}.child-list{gap:10px;margin-top:54px}.right-section{padding:20px}.right-section.properties{min-height:160px}}
+
+  /* Pacote: cabeçalho sem sobreposições, com abas em faixa única. */
+  .left{min-width:0;min-height:0}
+  .tabs-bar{height:56px;min-height:56px;display:flex;align-items:center;background:#fff;border-bottom:1px solid var(--line);overflow:hidden}
+  .tabs{height:56px;min-height:0;min-width:0;flex:1 1 auto;display:flex;align-items:center;gap:5px;padding:7px 4px 0 22px;border:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+  .tabs::-webkit-scrollbar,.toolbar-left::-webkit-scrollbar{display:none}
+  .tab{height:39px;flex:0 0 auto;max-width:194px;overflow:hidden;text-overflow:ellipsis;align-items:center;padding:0 14px}
+  .tab.active::after{bottom:-1px}
+  .add-tab{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;margin:0 18px 0 8px;font-size:22px;border-radius:7px}
+  .toolbar{height:64px;min-height:64px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;padding:9px 20px;gap:14px;overflow:hidden}
+  .toolbar-left{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:3px 1px}
+  .toolbar-right{flex:0 0 auto;display:flex;align-items:center;gap:4px}
+  .toolbar .btn{flex:0 0 auto;font-size:12px;padding:10px 12px;height:39px}
+  .toolbar .icon-btn{flex:0 0 33px;height:35px;width:33px}
+  .toolbar .separator{flex-shrink:0}
+  .toolbar-right .pill{display:none}
+  .canvas{min-height:0}
+  /* Layout inicial continua recuado progressivamente na vertical. */
+  .world{position:relative;display:block;width:100%;min-width:100%;min-height:470px;padding:32px 52px 150px;isolation:isolate}
+  .tree{position:relative;display:block;margin-left:210px;margin-right:0;min-width:212px;width:max-content;max-width:none;z-index:2}
+  .roots-stack{gap:46px}
+  .branch{align-items:flex-start}
+  .child-list{display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin:10px 0 0 10px;padding-left:22px;position:relative}
+  .child-list::before,.child-list>.branch::before{display:none!important}
+  .node{touch-action:none;user-select:none;cursor:grab;will-change:transform}
+  .node:active{cursor:grabbing}
+  .node.dragging{z-index:15;cursor:grabbing;box-shadow:0 14px 34px rgba(24,28,37,.18);outline:2px solid rgba(100,118,142,.55);outline-offset:2px}
+  .node [data-add],.node [data-collapse]{touch-action:manipulation;cursor:pointer}
+  .lines{display:block;position:absolute;left:0;top:0;z-index:1;overflow:visible;pointer-events:none}
+  .tree{z-index:2}
+  .tree .node{position:relative}
+  .flow-line{fill:none;stroke:#b3b9c2;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .flow-line.related{stroke:#a4adb8;stroke-width:2.2}
+  .flow-line.interlink{stroke:#6c86a2;stroke-width:1.9;stroke-dasharray:5 5}
+  .flow-dot{fill:#b3b9c2}
+  .flow-dot.interlink{fill:#6c86a2}
+  .align-guide{display:none;position:absolute;z-index:3;pointer-events:none;height:0;border-top:1px dashed #a55e5d;opacity:.8}
+  .canvas-intro{padding-top:22px}
+  .canvas-intro p{max-width:min(560px,calc(100vw - 390px))}
+  /* O painel à direita não muda de lugar; em janelas estreitas o editor permite rolar horizontalmente. */
+  @media(max-width:1080px){.app{grid-template-columns:minmax(0,1fr) 290px}.toolbar{padding:8px 11px;gap:7px}.toolbar-left{gap:5px}.tree{margin-left:135px}.world{padding-left:28px;padding-right:28px}.tabs{padding-left:12px}}
+  @media(max-width:720px){.app{display:grid;grid-template-columns:minmax(390px,1fr) 278px;min-width:688px;height:calc(100vh - 66px);min-height:540px}.left{min-height:0}.right{overflow:auto;border-top:0;border-left:1px solid var(--line)}.canvas{min-height:0}.right-section{padding:18px}.toolbar .btn{padding:9px 10px}.world{padding:32px 10px 100px}.tree{margin-left:125px}.child-list{gap:16px;margin:10px 0 0 10px}.tabs{padding-left:12px}.canvas-intro p{max-width:440px}}
+
+  /* Pacote: instruções no cabeçalho, não sobre o fluxograma. */
+  .canvas-intro{display:none!important}
+  .contextbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:45px;padding:7px 20px;background:#fcfcfd;border-bottom:1px solid var(--line);flex:0 0 auto;overflow:hidden}
+  .contextbar[hidden]{display:none!important}
+  .context-path{display:flex;align-items:center;min-width:0;overflow:auto;white-space:nowrap;gap:5px;scrollbar-width:none;font-size:12px;color:#717681}
+  .context-path button{border:0;background:transparent;padding:6px 5px;font-size:12px;color:#505762;white-space:nowrap;border-radius:5px}
+  .context-path button:hover{background:#eef0f3}
+  .context-path strong{font-size:12px;color:#252832;white-space:nowrap}
+  .context-actions{display:flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+  .context-actions button{border:1px solid #dfe2e7;border-radius:7px;background:#fff;padding:7px 10px;font-size:11px;font-weight:650;color:#40454f}
+  .context-actions button:hover{background:#f2f3f6}
+  .context-link{display:flex;align-items:center;gap:10px;min-width:0;font-size:12px;color:#394653;line-height:1.4}
+  .context-link strong{font-weight:760}
+  .context-link .step{font-size:10px;border-radius:5px;padding:4px 7px;background:#22262c;color:white;white-space:nowrap}
+  .context-link button{border:1px solid #d7dce3;background:#fff;border-radius:7px;font-size:11px;color:#626a76;padding:6px 9px;white-space:nowrap}
+  .node .tiny-btn.focus-node{background:#f2f4f7;color:#4b596c;font-size:15px;font-weight:550}
+  .node .tiny-btn.focus-node:hover{background:#e5e8ee}
+  .node .tiny-btn.chevron{font-size:17px;font-weight:700;line-height:1}
+  .node.node-source{outline:2px solid #41566f;outline-offset:3px}
+  .node.node-candidate:hover{outline:2px dashed #49758f;outline-offset:3px}
+  .node .node-type{max-width:55px}
+  .node{width:232px}
+  .node-value{font-size:16.5px}
+  .branch{min-width:232px}
+  .node .node-actions{gap:3px}
+  .flow-line{stroke-width:1.65!important}
+  .flow-line.related{stroke:#a8adb7;stroke-width:1.8!important}
+  .flow-line.interlink{stroke:#7590a8;stroke-width:1.7!important;stroke-dasharray:5 4}
+  .summary-focus{display:block;font-size:11px;line-height:1.4;color:#707781;margin:0 0 20px}
+  .summary-focus[hidden]{display:none}
+  @media(max-width:880px){.contextbar{padding-left:11px;padding-right:11px}.context-actions button{padding:7px}.context-path{font-size:11px}}
+  /* Imãs para conexões e controle de recolhimento junto à saída dos ramos. */
+  .align-guide-v{display:none;position:absolute;z-index:3;pointer-events:none;width:0;border-left:1px dashed #a55e5d;opacity:.85}
+  .branch-controls{position:absolute;inset:0;pointer-events:none;z-index:4}
+  .branch-toggle{position:absolute;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:transparent;pointer-events:auto;color:#525b68;cursor:pointer;padding:0;touch-action:manipulation}
+  .branch-toggle .toggle-glyph{display:grid;place-items:center;width:22px;height:22px;border:1px solid #d6dbe2;border-radius:6px;background:#fff;box-shadow:0 2px 6px #151b2610;font-size:16px;font-weight:700;line-height:1;opacity:0;transform:scale(.83);transition:opacity .13s,transform .13s,background .13s}
+  .branch-toggle:hover .toggle-glyph,.branch-toggle:focus-visible .toggle-glyph,.branch-toggle.is-collapsed .toggle-glyph{opacity:1;transform:scale(1)}
+  .branch-toggle.is-collapsed .toggle-glyph{background:#f5f6f8;border-color:#bec6d0;font-size:15px}
+  .branch-toggle:hover .toggle-glyph{background:#eceff3}
+  @media(hover:none){.branch-toggle .toggle-glyph{opacity:1;transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){.branch-toggle .toggle-glyph{transition:none}}
+  .child-list{margin-top:36px}
+
+  /* Valor inicial: o próprio número é o campo editável, sem popover. */
+  .total-money-input{display:block;width:100%;min-width:0;box-sizing:border-box;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:#252831;font:inherit;font-size:30px;font-weight:790;letter-spacing:-1.1px;line-height:1.2;padding:0 0 3px;margin:0 0 26px;outline:none;font-variant-numeric:tabular-nums;text-align:left;cursor:text}
+  .total-money-input:not([readonly]):hover{border-bottom-color:#d7dbe1}
+  .total-money-input:not([readonly]):focus{border-bottom-color:#b43e3f;background:#fff;letter-spacing:-.8px}
+  .total-money-input[readonly]{cursor:default}
+  .summary-origin-list[hidden]{display:none!important}
+  .summary-origin-list{margin:-12px 0 22px;display:grid;gap:8px}
+  .summary-origin-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,145px);gap:10px;align-items:center;font-size:11px;color:#626a75}
+  .summary-origin-row label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+  .summary-origin-row input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #e0e3e7;border-radius:7px;padding:7px 8px;background:#fff;text-align:right;color:#242831;font-size:12px;font-weight:680;outline:none;font-variant-numeric:tabular-nums}
+  .summary-origin-row input:focus{border-color:#b43e3f}
+  /* Editor compacto: campos pertinentes e cálculo reunido em uma linha */
+  .right-section.properties{padding-top:20px}
+  .right-section.properties .section-head{margin-bottom:12px}
+  .right-section.properties .field{margin:12px 0}
+  .right-section.properties .field label{margin-bottom:6px}
+  .calc-combined{display:flex;align-items:center;gap:8px}
+  .calc-combined input{flex:1;width:0;min-width:0;font-size:15px;font-weight:650}
+  .calc-combined select,.calc-combined .fixed-unit{width:72px;flex:0 0 72px;text-align:center;border:1px solid #dfe1e5;border-radius:8px;background:#f8f9fa;height:39px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#353943}
+  .calc-combined .fixed-unit{opacity:.75}
+  .right-section.properties .property-colors{margin-top:14px}
+  .right-section.properties .property-colors .colors{gap:7px}
+  .property-values{margin-top:14px;border:1px solid #e7e9ed;border-radius:10px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+  .property-values .pv{padding:11px 12px;min-width:0}
+  .property-values .pv:nth-child(2){border-left:1px solid #e7e9ed}
+  .property-values .pv:last-child{grid-column:span 2;border-top:1px solid #e7e9ed;background:#fafbfc;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .property-values .pv span{font-size:11px;color:#7d838f;display:block;margin-bottom:5px}
+  .property-values .pv strong{font-size:15px;letter-spacing:-.3px;white-space:nowrap;display:block}
+  .property-values .pv:last-child span{margin-bottom:0}
+  .right-section.properties .row-actions{margin-top:18px}
+
+  /* Edicao imediata no card: campo de texto sem caixa/botao extra. */
+  .node .node-inline-title,.node .node-inline-money,.node .node-inline-percent,
+  .node .node-inline-unit{font-family:inherit;background:transparent;border:0;border-radius:0;color:inherit;box-shadow:none;outline:0;cursor:text}
+  .node .node-inline-title{font-size:12px;line-height:1.2;font-weight:750;flex:1 1 auto;min-width:0;width:0;padding:2px 0 3px;margin:-2px 0 -3px;border-bottom:1px solid transparent;text-overflow:ellipsis}
+  .node .node-inline-title:hover,.node .node-inline-title:focus{border-bottom-color:#bfc4ce;text-overflow:clip}
+  .node .node-inline-title:focus{border-bottom-color:#b43e3f}
+  .node .node-inline-money{width:100%;min-width:0;font-size:16.5px;line-height:1.35;font-weight:780;letter-spacing:-.65px;padding:0 0 1px;border-bottom:1px solid transparent;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .node .node-inline-money:hover,.node .node-inline-money:focus{border-bottom-color:#c6cad1}
+  .node .node-inline-money:focus{border-bottom-color:#b43e3f;text-overflow:clip}
+  .node .node-inline-type{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:1px;max-width:83px;color:#7c828d;font-size:10px;font-weight:700}
+  .node .node-inline-percent{width:37px;min-width:0;padding:2px 1px;border-bottom:1px solid transparent;text-align:right;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+  .node .node-inline-percent:hover,.node .node-inline-percent:focus{border-bottom-color:#b43e3f}
+  .node .node-inline-unit{appearance:none;-webkit-appearance:none;font-size:10px;font-weight:700;color:#7c828d;cursor:pointer;max-width:51px;min-width:0;padding:2px 9px 2px 0;text-align:right;direction:ltr}
+  .node .node-inline-unit.mode-percent{width:25px}
+  .node .node-inline-unit.mode-fixed{width:45px}
+  .node .node-unit-wrap{position:relative;display:flex;align-items:center}
+  .node .node-unit-wrap::after{content:'⌄';font-size:10px;position:absolute;right:0;top:1px;pointer-events:none;color:#a2a7b0}
+  .node .node-inline-unit:hover,.node .node-inline-unit:focus{color:#292d37}
+  .node .node-inline-title:focus-visible,.node .node-inline-money:focus-visible,
+  .node .node-inline-percent:focus-visible,.node .node-inline-unit:focus-visible{outline:none}
+  .node .node-inline-money:not(:focus),.node .node-inline-percent:not(:focus){overflow:hidden}
+  .node .node-inline-title::selection,.node .node-inline-money::selection,.node .node-inline-percent::selection{background:#f3c8c6}
+
+  /* Pacote PC: barra de abas compacta, alça visível e instalação. */
+  .tabs-bar{min-width:0}
+  .tabs{gap:5px;padding-right:12px}
+  .add-tab{flex:0 0 33px;width:33px;height:33px;margin:4px 0 0 4px;padding:0;border:1px solid #e0e3e8;background:#f8f9fa;border-radius:8px;color:#343943;font-size:21px;line-height:1;align-self:center}
+  .add-tab:hover{background:#ecedf0;border-color:#cbd0d9}
+  .tab-edit-input{flex:0 0 170px;width:170px;min-width:105px;max-width:194px;height:39px;margin-top:7px;padding:0 12px;border:1px solid #a6abb4;border-radius:8px 8px 0 0;background:#fff;color:#191c22;font-size:13px;font-weight:700;outline:0}
+  .node-drag-grip{left:11px;top:25px;padding:2px 3px;font-size:14px;color:#9299a5}
+  .node-top{padding-left:34px}
+  .node-drag-grip:hover{color:#4c515b}
+  .top-right #install-app{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;background:#f9f9fa;color:#191c22;border:1px solid #d6d7dc;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap}
+  .top-right #install-app:hover{background:#e8e9ed}
+  .top-right #install-app[hidden]{display:none}
+  @media(max-width:900px){.top-right #install-app{padding:8px 9px;font-size:11px}.topbar{gap:8px}}
+
+  /* Seleção sólida e inequivocamente visível; sombra original fica intacta. */
+  .node.selected,.node.multi-selected,.node.selected.multi-selected{
+    background:#ffe5e5!important;border-left-color:#d31f2c!important;border-left-width:5px!important;
+    border-top-color:#e1e3e8!important;border-right-color:#e1e3e8!important;border-bottom-color:#e1e3e8!important;
+    box-shadow:var(--shadow)!important;
+  }
+  .node.selected .node-inline-title,.node.selected .node-inline-money,.node.selected .node-inline-percent{color:#191c22!important}
+  .node.selected:hover{box-shadow:var(--shadow)!important}
+  .node.multi-selected::after{display:none!important}
+  .branch-toggle .toggle-glyph{opacity:1;transform:none;box-shadow:none}
+  .brand-mark{padding:0;background:transparent;border-radius:0}
+  .brand-mark img{width:28px;height:28px;object-fit:contain;display:block}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand-wrap"><div class="brand-mark" aria-hidden="true"><img src="./icons/icon-192.png" alt="" /></div><div class="brand">Fluxo</div><span class="badge">Protótipo</span></div><div class="top-right"><span><span class="status-dot"></span>Salvo neste computador</span><button id="reset-btn" title="Reiniciar a demonstração">Reiniciar demonstração</button></div></header>
+<div class="app">
+ <div class="left">
+  <div class="tabs-bar"><nav class="tabs" id="tabs" aria-label="Abas de trabalho"></nav></div>
+  <div class="toolbar"><div class="toolbar-left"><button class="btn primary" id="add-origin">＋ Criar origem</button><button class="btn" id="link-box" title="Selecione uma caixa, clique aqui e depois clique na caixa de destino">⇄ Interligar</button><span class="separator"></span><button class="icon-btn" id="undo" title="Desfazer (Ctrl+Z)">↶</button><button class="icon-btn" id="redo" title="Refazer (Ctrl+Y)">↷</button><span class="separator"></span><button class="btn small" id="backup-save" type="button" title="Baixar arquivo com todos os seus fluxogramas">↓ Backup</button><button class="btn small" id="backup-load" type="button" title="Restaurar um backup salvo">↑ Restaurar</button><input id="backup-input" type="file" accept=".json,application/json" hidden /></div><div class="toolbar-right"><span id="multi-selection-info" class="multi-selection-info" title="Ctrl ou Shift + clique para adicionar/remover cards">Ctrl/Shift + clique</span><span class="pill">Fluxo ↓ · Painel →</span><span class="separator"></span><button class="icon-btn" id="zoom-out" title="Diminuir zoom">−</button><span id="zoom-label" style="color:#7b818b;font-size:12px;min-width:36px;text-align:center">100%</span><button class="icon-btn" id="zoom-in" title="Aumentar zoom">＋</button></div></div>
+  <div class="contextbar" id="contextbar" hidden aria-live="polite"><nav class="context-path" id="focus-path" aria-label="Caminho de visualização"></nav><div class="context-link" id="link-instruction" hidden></div><div class="context-actions" id="focus-actions"><button type="button" id="focus-back">← Voltar</button><button type="button" id="focus-all">Ver tudo</button></div></div>
+  <section class="canvas" id="canvas"><div class="world" id="world"><svg class="lines" id="lines" aria-hidden="true"></svg><div class="align-guide" id="align-guide" aria-hidden="true"></div><div class="align-guide-v" id="align-guide-v" aria-hidden="true"></div><div class="branch-controls" id="branch-controls"></div><div class="tree" id="tree"></div></div></section>
+ </div>
+ <aside class="right" aria-label="Painel lateral">
+  <section class="right-section"><div class="section-head"><h2>Resumo da distribuição</h2><span id="summary-scope">Esta aba</span></div><label class="amount-title" id="total-title" for="total">Valor inicial</label><input id="total" class="total-money-input" type="text" inputmode="decimal" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Valor inicial, editável diretamente" value="R$ 0,00" />
+   <div id="summary-origin-list" class="summary-origin-list" hidden></div>
+   <div class="summary-focus" id="summary-focus" hidden></div><div class="metric"><span>Valor comprometido</span><strong id="committed">R$ 0,00</strong></div><div class="metric available"><span>Saldo sem destino</span><strong id="available">R$ 0,00</strong></div><div class="track"><div class="fill" id="track-fill"></div></div><div class="legend"><span id="percent-committed">0% distribuído</span><span id="percent-free">100% livre</span></div><p class="hint" id="summary-note">Cada nova distribuição atualiza estes valores.</p></section>
+  <section class="right-section properties"><div class="section-head"><h2>Configuração da caixa</h2><span id="prop-subtitle">Editor</span></div><div id="properties-content"></div></section>
+  <div class="mini-note">Protótipo · conexões ortogonais com 8 pontos fixos, entradas laterais centralizadas e pelo menos 10 px retos antes das setas. Compartilhamento somente quando os trajetos coincidem. Use ⤢ nas caixas de distribuição para aprofundar a visualização. Aproxime o cursor da saída das linhas para recolher ou expandir ramos.</div>
+ </aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+  'use strict';
+  const STORAGE_KEY='fluxo-prototipo-editor-v1';
+  let sequence=1;
+  const uid=()=>`n${Date.now().toString(36)}${(sequence++).toString(36)}`;
+  const COLORS=['#292c34','#b83d3f','#ca7834','#59769e','#735e9c','#5a866a'];
+  const $=id=>document.getElementById(id);
+  const fmt=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:2}).format(Number(n)||0);
+  const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+  const clamp=v=>Math.max(0,Math.min(1e12,num(v)));
+  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function demo(){
+    const a='root',b='partner',c='material',d='mdf',e='ferragens';
+    return {activeTab:'tab1',tabs:[{id:'tab1',title:'Obra exemplo',rootId:a,roots:[a],links:[],nodes:{
+      [a]:{id:a,title:'Obra A',parentId:null,mode:'fixed',amount:100000,percent:0,base:'parent',color:COLORS[0],collapsed:false,children:[b,c]},
+      [b]:{id:b,title:'Comissão do parceiro',parentId:a,mode:'percent',amount:0,percent:3,base:'root',color:COLORS[1],collapsed:false,children:[]},
+      [c]:{id:c,title:'Materiais',parentId:a,mode:'fixed',amount:40000,percent:0,base:'parent',color:COLORS[2],collapsed:false,children:[d,e]},
+      [d]:{id:d,title:'MDF e chapas',parentId:c,mode:'fixed',amount:28000,percent:0,base:'parent',color:COLORS[2],collapsed:false,children:[]},
+      [e]:{id:e,title:'Ferragens',parentId:c,mode:'fixed',amount:8000,percent:0,base:'parent',color:COLORS[2],collapsed:false,children:[]}
+    }}]};
+  }
+  let state;
+  try {state=JSON.parse(localStorage.getItem(STORAGE_KEY))||demo();if(!Array.isArray(state.tabs)||!state.tabs.length)throw Error('invalid');}
+  catch {state=demo()}
+  // Migração não destrutiva: remove SOMENTE a aba vazia gerada pela demonstração antiga.
+  // Abas criadas pelo usuário, ainda que vazias, são preservadas.
+  if(state.tabs.length>1){
+    state.tabs=state.tabs.filter(t=>!(t.id==='tab2'&&t.title==='Em branco'&&
+      (!t.roots||t.roots.length===0)&&Object.keys(t.nodes||{}).length===0&&
+      (!t.links||t.links.length===0)));
+    if(!state.tabs.some(t=>t.id===state.activeTab))state.activeTab=state.tabs[0].id;
+  }
+  for(const t of state.tabs){
+    t.nodes ||= {};
+    if(!Array.isArray(t.roots)) t.roots=t.rootId?[t.rootId]:Object.values(t.nodes).filter(n=>!n.parentId).map(n=>n.id);
+    t.roots=t.roots.filter(id=>t.nodes[id]&&!t.nodes[id].parentId);
+    if(!Array.isArray(t.links))t.links=[];
+  }
+  let selectedId=null, selectedIds=new Set(), history=[],future=[],zoom=100,linkingFrom=null,linkStep=0,toastTimer=null;
+  let activeDrag=null, suppressClickId=null, positions=new Map();
+  const tab=()=>state.tabs.find(t=>t.id===state.activeTab)||state.tabs[0];
+  const node=id=>tab().nodes[id];
+  const activeFocus=()=>tab().focusId&&node(tab().focusId)?tab().focusId:null;
+  function visualPosition(n){const f=activeFocus();return f?n?.focusPositions?.[f]:n?.pos}
+  function saveVisualPosition(n,p){const f=activeFocus();if(f)(n.focusPositions ||= {})[f]=p;else n.pos=p}
+  function clearVisualPosition(n){const f=activeFocus();if(f&&n.focusPositions)delete n.focusPositions[f];else delete n.pos}
+  function cancelLink(){linkStep=0;linkingFrom=null}
+  function focusPath(id){const ids=[],seen=new Set();let n=node(id);while(n&&!seen.has(n.id)){seen.add(n.id);ids.unshift(n.id);n=n.parentId?node(n.parentId):null}return ids}
+  function focusOn(id){if(!node(id))return;tab().focusId=id;selectedId=id;selectedIds=new Set([id]);cancelLink();save();render();$('canvas').scrollTop=0;$('canvas').scrollLeft=0;toast('Foco: '+node(id).title)}
+  function focusBack(){const id=activeFocus();tab().focusId=id?node(id)?.parentId||null:null;cancelLink();save();render();$('canvas').scrollTop=0}
+  function focusAll(){tab().focusId=null;for(const n of Object.values(tab().nodes)){n.collapsed=false;n.collapsedEdges=[]}cancelLink();save();render();$('canvas').scrollTop=0;toast('Visualização completa — todas as distribuições abertas')}
+  function renderContext(){
+    const f=activeFocus(),context=$('contextbar'),path=$('focus-path'),instructions=$('link-instruction'),actions=$('focus-actions');
+    context.hidden=!(f||linkStep);instructions.hidden=linkStep===0;path.hidden=!!linkStep;actions.hidden=!!linkStep||!f;
+    if(linkStep){instructions.innerHTML=`<span class="step">${linkStep} de 2</span><strong>${linkStep===1?'Clique na caixa de saída':`Agora clique na caixa de entrada`}</strong>${linkStep===2?`<span>Saída: ${escape(node(linkingFrom)?.title||'')}</span>`:''}<button type="button" id="cancel-link">Cancelar · Esc</button>`;$('cancel-link').onclick=()=>{cancelLink();render()}}
+    if(f&&!linkStep){const p=focusPath(f);path.innerHTML=`<button type="button" data-focus-breadcrumb="">Visão geral</button>`+p.map((id,i)=>`<span>›</span>${i===p.length-1?`<strong>${escape(node(id).title)}</strong>`:`<button type="button" data-focus-breadcrumb="${escape(id)}">${escape(node(id).title)}</button>`}`).join('');path.querySelectorAll('[data-focus-breadcrumb]').forEach(b=>b.onclick=()=>{tab().focusId=b.dataset.focusBreadcrumb||null;save();render()})}
+  }
+  const isRoot=n=>!n?.parentId;
+  const rootFor=n=>{let p=n,count=0;while(p?.parentId&&count++<80)p=node(p.parentId);return p?.id};
+  const incoming=id=>tab().links.filter(link=>link.to===id);
+  const outgoing=id=>tab().links.filter(link=>link.from===id);
+  function baseAmount(id,visiting=new Set()){
+    const n=node(id);if(!n)return 0;
+    if(!n.parentId||n.mode==='fixed')return clamp(n.amount);
+    const from=n.base==='root'?rootFor(n):n.parentId;
+    return clamp(n.percent)/100*getAmount(from,visiting);
+  }
+  function linkAmount(link,visiting=new Set()){
+    if(link.mode==='percent')return clamp(link.percent)/100*getAmount(link.from,visiting);
+    return clamp(link.amount);
+  }
+  function getAmount(id,visiting=new Set()){
+    if(!id||visiting.has(id)||visiting.size>100)return 0;
+    const n=node(id);if(!n)return 0;
+    const seen=new Set(visiting);seen.add(id);
+    return baseAmount(id,seen)+incoming(id).reduce((sum,link)=>sum+linkAmount(link,seen),0);
+  }
+  const childrenTotal=n=>(n?.children||[]).reduce((sum,id)=>sum+baseAmount(id),0);
+  const outgoingTotal=id=>outgoing(id).reduce((sum,link)=>sum+linkAmount(link),0);
+  const getFree=n=>getAmount(n.id)-childrenTotal(n)-outgoingTotal(n.id);
+  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}}
+  function snapshot(){history.push(JSON.stringify(state));if(history.length>65)history.shift();future=[];updateUndo()}
+  function restore(kind){
+    const src=kind==='undo'?history:future,dst=kind==='undo'?future:history;
+    if(!src.length)return;
+    dst.push(JSON.stringify(state));state=JSON.parse(src.pop());
+    if(!tab().nodes[selectedId])selectedId=null;
+    selectedIds=new Set([...selectedIds].filter(id=>!!tab().nodes[id]));
+    if(!selectedIds.size&&selectedId)selectedIds.add(selectedId);
+    if(tab().focusId&&!tab().nodes[tab().focusId])tab().focusId=null;
+    cancelLink();save();render();toast(kind==='undo'?'Alteração desfeita':'Alteração refeita');
+  }
+  function updateUndo(){$('undo').disabled=!history.length;$('redo').disabled=!future.length}
+  function toast(message){const el=$('toast');el.textContent=message;el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),2600)}
+  let tabSwitchTimer=null;
+  function renderTabs(){
+    if(tabSwitchTimer){clearTimeout(tabSwitchTimer);tabSwitchTimer=null}
+    const holder=$('tabs');
+    holder.innerHTML=state.tabs.map(t=>`<button type="button" class="tab ${t.id===state.activeTab?'active':''}" data-tab="${escape(t.id)}" title="Clique para abrir; dois cliques para editar o nome"><span class="tab-dot"></span><span class="tab-name">${escape(t.title)}</span></button>`).join('')+
+      '<button type="button" class="add-tab" id="plus-tab" title="Criar nova aba" aria-label="Criar nova aba">＋</button>';
+    holder.querySelectorAll('[data-tab]').forEach(button=>{
+      const id=button.dataset.tab;
+      // Pequeno intervalo distingue clique simples de duplo sem destruir o alvo
+      // antes de receber o segundo clique (inclusive em outra aba).
+      button.addEventListener('click',()=>{
+        if(tabSwitchTimer)clearTimeout(tabSwitchTimer);
+        tabSwitchTimer=setTimeout(()=>{
+          tabSwitchTimer=null;
+          if(!state.tabs.some(t=>t.id===id)||state.activeTab===id)return;
+          state.activeTab=id;selectedId=null;selectedIds.clear();cancelLink();save();render();
+        },210);
+      });
+      button.addEventListener('dblclick',event=>{
+        event.preventDefault();
+        if(tabSwitchTimer){clearTimeout(tabSwitchTimer);tabSwitchTimer=null}
+        const t=state.tabs.find(t=>t.id===id);
+        if(!t)return;
+        const input=document.createElement('input');
+        input.type='text';input.className='tab-edit-input';input.value=t.title;
+        input.maxLength=80;input.setAttribute('aria-label','Editar nome da aba');
+        input.spellcheck=false;
+        button.replaceWith(input);
+        let complete=false;
+        const finish=accept=>{
+          if(complete)return;complete=true;
+          const name=input.value.trim();
+          if(accept&&name&&name!==t.title){snapshot();t.title=name;save();render();}
+          else renderTabs();
+        };
+        input.addEventListener('keydown',e=>{
+          if(e.key==='Enter'){e.preventDefault();input.blur()}
+          else if(e.key==='Escape'){e.preventDefault();finish(false)}
+        });
+        input.addEventListener('blur',()=>finish(true));
+        input.focus();input.select();
+      });
+    });
+    holder.querySelector('#plus-tab').onclick=()=>{
+      snapshot();const id=uid();state.tabs.push({id,title:`Nova aba ${state.tabs.length+1}`,rootId:null,roots:[],links:[],nodes:{}});
+      state.activeTab=id;selectedId=null;selectedIds.clear();cancelLink();save();render();toast('Nova aba criada · duplo clique para renomear');
+      holder.scrollLeft=holder.scrollWidth;
+    };
+  }
+
+  // Edicao de titulo, percentual, tipo de calculo e valor sem abrir o painel lateral.
+  function formatCardPercent(value){
+    return num(value).toLocaleString('pt-BR',{maximumFractionDigits:6});
+  }
+  function parseCardPercent(text){
+    const raw=String(text??'').trim().replace(/\s|%/g,'');
+    if(!/^\d+(?:[,.]\d{0,8})?$/.test(raw))return null;
+    const value=Number(raw.replace(',','.'));
+    return Number.isFinite(value)&&value>=0&&value<=1e9?value:null;
+  }
+  function cardEditCancel(input){
+    const n=node(input.closest('[data-node]')?.dataset.node);
+    if(!n)return;
+    if(input.dataset.inline==='title')input.value=n.title;
+    if(input.dataset.inline==='percent')input.value=formatCardPercent(n.percent);
+    if(input.dataset.inline==='money')input.value=fmt(getAmount(n.id));
+  }
+  function cardEditCommit(input){
+    const id=input.closest('[data-node]')?.dataset.node,n=node(id);
+    if(!n)return;
+    const kind=input.dataset.inline;
+    if(input.dataset.cancelled==='1'){
+      delete input.dataset.cancelled;
+      cardEditCancel(input);return;
+    }
+    if(kind==='title'){
+      const value=input.value.trim();
+      if(!value){toast('Informe um nome para a caixa.');cardEditCancel(input);return}
+      if(value!==n.title){snapshot();n.title=value;save();render()}
+      else input.value=n.title;
+      return;
+    }
+    if(kind==='percent'){
+      const value=parseCardPercent(input.value);
+      if(value===null){toast('Percentual inválido. Exemplo: 12,5');cardEditCancel(input);return}
+      if(Math.abs(value-num(n.percent))>1e-9){snapshot();n.percent=value;save();render()}
+      else input.value=formatCardPercent(n.percent);
+      return;
+    }
+    if(kind==='money'){
+      const value=parseMoneyText(input.value);
+      if(value===null){toast('Valor inválido. Exemplo: 2500,00');cardEditCancel(input);return}
+      // O numero mostrado inclui repasses recebidos de outras caixas.
+      // Alterar este numero modifica somente a contribuicao desta caixa,
+      // preservando o valor das interligacoes existentes.
+      const incomingAmount=incoming(id).reduce((sum,link)=>sum+linkAmount(link),0);
+      const ownValue=value-incomingAmount;
+      if(ownValue<-.004){
+        toast('O valor não pode ser menor que as entradas de outras caixas.');
+        cardEditCancel(input);return;
+      }
+      if(!isRoot(n)&&n.mode==='percent'){
+        const basis=n.base==='root'?rootFor(n):n.parentId;
+        const baseValue=getAmount(basis);
+        if(baseValue<=0&&ownValue>.004){
+          toast('A base percentual é zero. Escolha Fixo para informar um valor.');
+          cardEditCancel(input);return;
+        }
+        const percent=baseValue>0?Math.round((Math.max(0,ownValue)/baseValue)*100*1e10)/1e10:0;
+        if(percent>1e9){toast('Valor excede o percentual permitido.');cardEditCancel(input);return}
+        if(Math.abs(percent-num(n.percent))>1e-10){snapshot();n.percent=percent;save();render()}
+        else input.value=fmt(getAmount(id));
+      }else{
+        const amount=Math.max(0,ownValue);
+        if(Math.abs(amount-clamp(n.amount))>.004){snapshot();n.amount=amount;save();render()}
+        else input.value=fmt(getAmount(id));
+      }
+    }
+  }
+  // Máscara de centavos: os dígitos inseridos deslocam as duas casas decimais.
+  // O cursor acompanha a quantidade de dígitos anteriores à seleção.
+  function centsDigits(value){return String(value||'').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,14)||'0'}
+  function centsDisplay(digits,prefix=false){
+    const cents=Number(centsDigits(digits));
+    const money=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100);
+    return prefix?'R$ '+money:money;
+  }
+  function centsInput(input){
+    const old=input.value,start=input.selectionStart??old.length;
+    const count=(old.slice(0,start).match(/\d/g)||[]).length;
+    const replaceAll=input.dataset.moneyReplaceAll==='1';delete input.dataset.moneyReplaceAll;
+    const digits=centsDigits(old),formatted=centsDisplay(digits,input.dataset.moneyPrefix==='1');
+    input.value=formatted;
+    if(document.activeElement===input){
+      let found=0,caret=formatted.length;
+      if(!replaceAll){
+        if(count===0)caret=formatted.search(/\d/);
+        else for(let i=0;i<formatted.length;i++){if(/\d/.test(formatted[i])&&++found>=count){caret=i+1;break}}
+      }
+      input.setSelectionRange(caret,caret);
+    }
+    return Number(digits)/100;
+  }
+  function attachCentsMask(input,prefix=false){
+    if(!input||input.dataset.moneyMask==='1')return;
+    input.dataset.moneyMask='1';input.dataset.moneyPrefix=prefix?'1':'0';
+    input.addEventListener('focus',()=>{input.value=centsDisplay(String(Math.round((parseMoneyText(input.value)||0)*100)),prefix);input.select()});
+    input.addEventListener('beforeinput',()=>{input.dataset.moneyReplaceAll=String(input.selectionStart===0&&input.selectionEnd===input.value.length?'1':'0')});
+    input.addEventListener('input',()=>centsInput(input));
+    input.addEventListener('paste',e=>{
+      const text=e.clipboardData?.getData('text')||'';
+      if(!text)return;
+      // Colar uma quantia já formatada mantém exatamente seu valor monetário.
+      const parsed=parseMoneyText(text);
+      if(parsed!==null&&(text.includes(',')||/^\s*(?:R\$\s*)?\d+\s*$/.test(text))){
+        e.preventDefault();input.value=centsDisplay(String(Math.round(parsed*100)),prefix);
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    });
+  }
+  function bindInlineCardEditors(tree){
+    tree.querySelectorAll('[data-inline]').forEach(input=>{
+      input.addEventListener('pointerdown',e=>e.stopPropagation());
+      input.addEventListener('click',e=>e.stopPropagation());
+      if(input.dataset.inline==='mode'){
+        input.addEventListener('keydown',e=>e.stopPropagation());
+        input.addEventListener('change',()=>{
+          const n=node(input.closest('[data-node]')?.dataset.node);
+          if(!n||isRoot(n)||n.mode===input.value)return;
+          // Trocar R$ / % conserva o valor recebido, quando ha uma base valida.
+          const own=baseAmount(n.id);
+          if(input.value==='percent'){
+            const basis=n.base==='root'?rootFor(n):n.parentId;
+            const base=getAmount(basis);
+            if(base<=0&&own>.004){
+              toast('Base zerada: informe um valor na origem antes de usar %.');
+              input.value=n.mode;return;
+            }
+            const newPercent=base>0?Math.round((own/base)*100*1e10)/1e10:0;
+            if(newPercent>1e9){toast('Percentual muito alto.');input.value=n.mode;return}
+            snapshot();n.percent=newPercent;n.mode='percent';
+          }else{
+            snapshot();n.amount=own;n.mode='fixed';
+          }
+          save();render();
+        });
+        return;
+      }
+      input.addEventListener('focus',()=>{
+        if(input.dataset.inline==='money'){
+          const n=node(input.closest('[data-node]')?.dataset.node);
+          if(n)input.value=centsDisplay(String(Math.round(getAmount(n.id)*100)),true);
+        }
+        input.select();
+      });
+      input.addEventListener('keydown',e=>{
+        e.stopPropagation();
+        if(e.key==='Enter'){e.preventDefault();input.blur()}
+        else if(e.key==='Escape'){e.preventDefault();input.dataset.cancelled='1';input.blur()}
+      });
+      if(input.dataset.inline==='money')attachCentsMask(input,true);
+      input.addEventListener('blur',()=>cardEditCommit(input));
+    });
+  }
+
+  function nodeHtml(id){
+    const n=node(id);if(!n)return '';
+    const amount=getAmount(id),free=getFree(n),hasChildren=n.children.length>0,childrenOpen=!n.collapsed&&n.children.some(child=>!(n.collapsedEdges||[]).includes(child));
+    const totalIncoming=incoming(id).length;
+    const linkTooltip=totalIncoming?` · Recebe também de ${incoming(id).map(l=>node(l.from)?.title||'outra caixa').join(', ')}`:'';
+    const kind=isRoot(n)?'<span class="node-type">Origem</span>':`<span class="node-inline-type">
+      ${n.mode==='percent'?`<input type="text" class="node-inline-percent" data-inline="percent" value="${escape(formatCardPercent(n.percent))}" inputmode="decimal" maxlength="16" spellcheck="false" autocomplete="off" title="Editar percentual aqui" aria-label="Percentual de ${escape(n.title)}" />`:''}
+      <span class="node-unit-wrap"><select class="node-inline-unit mode-${escape(n.mode)}" data-inline="mode" aria-label="Tipo de cálculo de ${escape(n.title)}" title="Alternar entre porcentagem e valor fixo">
+        <option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option>
+      </select></span></span>`;
+    const card=`<article tabindex="0" data-node="${escape(id)}" aria-label="Caixa ${escape(n.title)}: Ctrl ou Shift com clique para selecionar vários; arraste pela borda para mover" class="node ${selectedIds.has(id)?'selected':''} ${selectedIds.size>1&&selectedIds.has(id)?'multi-selected':''} ${free<-.005?'error':''} ${linkStep===2&&linkingFrom===id?'node-source':''} ${linkStep===2&&linkingFrom!==id?'node-candidate':''} ${linkStep===1?'node-candidate':''}" style="--node-color:${escape(n.color)}" title="${escape(n.title+linkTooltip)} · Edite os campos diretamente ou arraste a caixa">
+      <span class="node-drag-grip" title="Arrastar caixa ou grupo selecionado" aria-hidden="true">⋮⋮</span><div class="node-top"><input type="text" class="node-label node-inline-title" data-inline="title" value="${escape(n.title)}" maxlength="100" spellcheck="false" title="Clique para renomear" aria-label="Título da caixa" />${kind}</div>
+      <div class="node-main"><input type="text" class="node-value node-inline-money" data-inline="money" value="${escape(fmt(amount))}" inputmode="decimal" maxlength="28" autocomplete="off" spellcheck="false" title="Clique para editar o valor em reais" aria-label="Valor de ${escape(n.title)}" /><div class="node-actions">${totalIncoming?`<span class="link-mark" title="${totalIncoming} ligação(ões) recebida(s)">⇠${totalIncoming}</span>`:''}${!isRoot(n)&&activeFocus()!==id?`<button class="tiny-btn focus-node" data-focus="${escape(id)}" title="Focar nesta caixa" aria-label="Focar em ${escape(n.title)}">⤢</button>`:''}<button class="tiny-btn cta" data-add="${escape(id)}" title="Nova distribuição" aria-label="Nova distribuição de ${escape(n.title)}">＋</button></div></div>
+    </article>`;
+    return `<div class="branch">${card}${childrenOpen?`<div class="child-list">${n.children.filter(child=>!(n.collapsedEdges||[]).includes(child)).map(nodeHtml).join('')}</div>`:''}</div>`;
+  }
+  function refreshSelectionUI(){
+    const visible=new Set([...$('tree').querySelectorAll('.node')].map(el=>el.dataset.node));
+    selectedIds=new Set([...selectedIds].filter(id=>visible.has(id)));
+    if(selectedId&&!selectedIds.has(selectedId))selectedId=[...selectedIds][0]||null;
+    $('tree').querySelectorAll('.node').forEach(el=>{
+      const active=selectedIds.has(el.dataset.node);
+      el.classList.toggle('selected',active);
+      el.classList.toggle('multi-selected',active&&selectedIds.size>1);
+      el.setAttribute('aria-selected',String(active));
+    });
+    renderProperties();updateToolbar();
+  }
+  function selectNodes(ids){
+    selectedIds=new Set(ids.filter(id=>!!node(id)));
+    selectedId=[...selectedIds].at(-1)||null;
+    refreshSelectionUI();
+  }
+  function toggleNodeSelection(id){
+    const next=new Set(selectedIds);
+    if(next.has(id))next.delete(id);else next.add(id);
+    selectNodes([...next]);
+  }
+  function selectNode(id,multiple=false){
+    if(linkStep===1){linkingFrom=id;linkStep=2;selectedId=id;selectedIds=new Set([id]);render();return}
+    if(linkStep===2){if(id===linkingFrom){toast('Escolha outra caixa de entrada');return}addLink(linkingFrom,id);return}
+    if(multiple){toggleNodeSelection(id);return}
+    selectNodes([id]);
+  }
+  function renderCanvas(){
+    const t=tab(),tree=$('tree');renderContext();
+    selectedIds=new Set([...selectedIds].filter(id=>!!node(id)));
+    if(selectedId&&!selectedIds.size)selectedIds.add(selectedId);
+    if(!t.roots.length){
+      tree.innerHTML='<div class="empty"><div class="circle">↳</div><h2>Comece com uma caixa de origem</h2><p>Adicione um valor inicial e distribua os recursos para outras caixas.</p><button class="btn primary" id="empty-origin">＋ Criar origem</button></div>';
+      $('empty-origin').onclick=addOrigin;
+    } else {
+      tree.innerHTML=`<div class="roots-stack">${(activeFocus()?[activeFocus()]:t.roots).map(nodeHtml).join('')}</div>`;
+      tree.querySelectorAll('.node').forEach(card=>{
+        // Captura Shift/Ctrl antes dos inputs para permitir marcar um card
+        // pelo texto sem entrar no modo de edição.
+        card.addEventListener('pointerdown',e=>{
+          if((e.ctrlKey||e.metaKey||e.shiftKey)&&!linkStep&&e.button===0&&!e.target.closest('button'))e.preventDefault();
+        },true);
+        card.addEventListener('click',e=>{
+          if(linkStep||e.target.closest('button'))return;
+          if(e.ctrlKey||e.metaKey||e.shiftKey){e.preventDefault();e.stopImmediatePropagation();selectNode(card.dataset.node,true)}
+        },true);
+        card.onclick=e=>{if(e.target.closest('button,input,select,textarea'))return;if(suppressClickId===card.dataset.node){suppressClickId=null;return}selectNode(card.dataset.node)};
+        card.addEventListener('pointerdown',startDrag);
+        card.onkeydown=e=>{if(e.target!==card)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNode(card.dataset.node,e.ctrlKey||e.metaKey||e.shiftKey)}else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();moveWithKeyboard(card.dataset.node,e.key,e.shiftKey?64:16)}};
+      });
+      // Clicar no fundo remove apenas a seleção visual, não altera o projeto.
+      bindInlineCardEditors(tree);
+      tree.querySelectorAll('[data-add]').forEach(button=>button.onclick=e=>{e.stopPropagation();cancelLink();addDistribution(button.dataset.add)});
+      tree.querySelectorAll('[data-focus]').forEach(button=>button.onclick=e=>{e.stopPropagation();focusOn(button.dataset.focus)});
+      // Recolher/expandir aparece perto da saída das conexões (fora dos cards).
+    }
+    $('world').style.zoom=zoom+'%';requestAnimationFrame(()=>{applyManualPositions();drawLines()});
+  }
+  // Posições arrastadas são armazenadas em coordenadas do quadro (não mudam os cálculos).
+  function layoutRect(el){
+    const world=$('world'),w=world.getBoundingClientRect(),r=el.getBoundingClientRect(),s=zoom/100;
+    const x=(r.left-w.left)/s,y=(r.top-w.top)/s,width=r.width/s,height=r.height/s;
+    return {x,y,width,height,left:x,top:y,right:x+width,bottom:y+height,midX:x+width/2,midY:y+height/2};
+  }
+  // A geometria do quadro é validada em cada renderização. Preferências antigas
+  // conflitantes não podem fazer dois cards ocuparem o mesmo espaço.
+  function applyManualPositions(){
+    const cards=[...$('world').querySelectorAll('.node')];
+    cards.forEach(el=>{el.style.transform='none'});
+    positions.clear();
+    const native=new Map(cards.map(el=>[el.dataset.node,layoutRect(el)]));
+    const placed=new Map();
+    // A ordem do DOM acompanha a hierarquia: primeiro a origem, depois seus filhos.
+    for(const el of cards){
+      const id=el.dataset.node,n=node(id),r=native.get(id),p=visualPosition(n);
+      positions.set(id,{x:r.x,y:r.y});
+      const preferred=(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))?{x:Math.max(14,p.x),y:Math.max(16,p.y)}:{x:r.x,y:r.y};
+      const parent=n.parentId?placed.get(n.parentId):null;
+      const valid=(x,y)=>{
+        if(x<14||y<16||(parent&&y<parent.top))return false;
+        const candidate=asRect(x,y,r.width,r.height);
+        return [...placed.values()].every(box=>!overlap(candidate,box,CARD_GAP));
+      };
+      let target=preferred;
+      if(!valid(target.x,target.y)){
+        // Posições anteriores conflitantes ou layouts importados são
+        // normalizados; nenhuma caixa fica ocupando o lugar de outra.
+        const tries=[{x:r.x,y:r.y},...Array.from({length:22},(_,i)=>({x:preferred.x,y:Math.max(preferred.y,parent?.top||0)+((i+1)*((r.height||76)+22))})),
+          ...Array.from({length:16},(_,i)=>({x:preferred.x+(i+1)*(r.width+22),y:Math.max(preferred.y,parent?.top||0)}))];
+        target=tries.find(q=>valid(q.x,q.y))||{x:r.x,y:Math.max(r.y,(parent?.bottom||0)+25)};
+        while(!valid(target.x,target.y))target.y+=r.height+22;
+      }
+      el.style.transform=`translate(${target.x-r.x}px, ${target.y-r.y}px)`;
+      placed.set(id,asRect(target.x,target.y,r.width,r.height));
+    }
+  }
+  function allVisibleRects(){
+    const map=new Map();
+    $('world').querySelectorAll('.node').forEach(el=>map.set(el.dataset.node,layoutRect(el)));
+    return map;
+  }
+  function asRect(x,y,width,height){return {x,y,width,height,left:x,top:y,right:x+width,bottom:y+height,midX:x+width/2,midY:y+height/2}}
+  // Roteador ortogonal: desvio de obstáculos e estabilidade. Distribuições podem
+  // compartilhar a mesma saída APENAS se cada rota independente a escolher.
+  const connectionPorts = new Map();
+  const routeById = new Map();
+  const routingDiagnostics = [];
+  // Margem rígida: jamais reduzir para 4 ou 1px numa rota bloqueada.
+  const ROUTE_GAP = 16;
+  const CARD_GAP = 16;
+  const PORT_LENGTH = ROUTE_GAP + 2;
+  // 10px VISÍVEIS antes da ponta da seta. Os 5px finais são recuo da seta.
+  const ARROW_TIP_OFFSET = 5;
+  const ARROW_STRAIGHT_MIN = 10;
+  const END_PORT_LENGTH = ARROW_STRAIGHT_MIN + ARROW_TIP_OFFSET;
+  const xy = (x,y)=>({x,y});
+  const close=(a,b)=>Math.abs(a-b)<0.08;
+  function simplifyPath(points){
+    const cleaned=[];
+    for(const p of points){if(!cleaned.length||!close(cleaned.at(-1).x,p.x)||!close(cleaned.at(-1).y,p.y))cleaned.push(p)}
+    for(let i=1;i<cleaned.length-1;){
+      const a=cleaned[i-1],b=cleaned[i],c=cleaned[i+1];
+      if((close(a.x,b.x)&&close(b.x,c.x))||(close(a.y,b.y)&&close(b.y,c.y)))cleaned.splice(i,1);
+      else i++;
+    }
+    return cleaned;
+  }
+  function lengthOf(points){return points.reduce((s,p,i)=>s+(i?Math.abs(p.x-points[i-1].x)+Math.abs(p.y-points[i-1].y):0),0)}
+  // Comparar SEMPRE a rota completa: comprimento primeiro, curvas como desempate.
+  // Os trechos muito curtos são recusados por noMicroBends, não por penalidade.
+  function comparePaths(a,b){
+    const d=lengthOf(a)-lengthOf(b);
+    if(Math.abs(d)>.15)return d;
+    const bends=(a.length-2)-(b.length-2);
+    return bends||d;
+  }
+  function pathCost(points){return lengthOf(points)+Math.max(0,points.length-2)*.001;}
+  function segSafe(a,b,boxes){
+    if(close(a.x,b.x)){
+      const x=a.x,lo=Math.min(a.y,b.y),hi=Math.max(a.y,b.y);
+      return !boxes.some(r=>x>r.left+.04&&x<r.right-.04&&hi>r.top+.04&&lo<r.bottom-.04);
+    }
+    if(close(a.y,b.y)){
+      const y=a.y,lo=Math.min(a.x,b.x),hi=Math.max(a.x,b.x);
+      return !boxes.some(r=>y>r.top+.04&&y<r.bottom-.04&&hi>r.left+.04&&lo<r.right-.04);
+    }
+    return false;
+  }
+  function safePolyline(points,boxes){return points.every((p,i)=>!i||segSafe(points[i-1],p,boxes))}
+  const expanded=(rects,pad)=>[...rects.values()].map(r=>({left:r.left-pad,right:r.right+pad,top:r.top-pad,bottom:r.bottom+pad}));
+  function findRoute(s,e,boxes){
+    if(boxes.some(r=>s.x>r.left&&s.x<r.right&&s.y>r.top&&s.y<r.bottom))return null;
+    if(boxes.some(r=>e.x>r.left&&e.x<r.right&&e.y>r.top&&e.y<r.bottom))return null;
+    const mids=[
+      [s,e],
+      [s,xy(e.x,s.y),e],
+      [s,xy(s.x,e.y),e],
+      [s,xy((s.x+e.x)/2,s.y),xy((s.x+e.x)/2,e.y),e],
+      [s,xy(s.x,(s.y+e.y)/2),xy(e.x,(s.y+e.y)/2),e]
+    ];
+    // Corredores contornam as bordas dos cards mantendo uma margem.
+    const relevant=boxes.filter(r=>r.right>=Math.min(s.x,e.x)-300&&r.left<=Math.max(s.x,e.x)+300&&r.bottom>=Math.min(s.y,e.y)-260&&r.top<=Math.max(s.y,e.y)+260);
+    for(const r of relevant){
+      for(const x of [r.left,r.right])mids.push([s,xy(x,s.y),xy(x,e.y),e]);
+      for(const y of [r.top,r.bottom])mids.push([s,xy(s.x,y),xy(e.x,y),e]);
+    }
+    let best=null,score=Infinity;
+    for(const seq of mids){const p=simplifyPath(seq);if(!safePolyline(p,boxes))continue;
+      const c=pathCost(p);if(c<score){best=p;score=c}
+    }
+    // Quando já existe um corredor curto, o grafo só pode piorar o percurso.
+    const geometric=Math.abs(s.x-e.x)+Math.abs(s.y-e.y);
+    if(best&&score<=geometric+.15)return best;
+    // Grafo de visibilidade retangular; A* penaliza mudanças de direção.
+    // Todos os obstáculos entram na validação, mesmo os fora da região de busca.
+    const local=boxes.filter(r=>r.right>=Math.min(s.x,e.x)-360&&r.left<=Math.max(s.x,e.x)+360&&r.bottom>=Math.min(s.y,e.y)-340&&r.top<=Math.max(s.y,e.y)+340);
+    const uniq=a=>[...new Set(a.map(x=>Math.round(x*100)/100))].sort((a,b)=>a-b);
+    const X=uniq([s.x,e.x,...local.flatMap(r=>[r.left,r.right])]);
+    const Y=uniq([s.y,e.y,...local.flatMap(r=>[r.top,r.bottom])]);
+    const nx=X.length,ny=Y.length;
+    if(nx*ny>9000)return best;
+    const at=(i,j)=>j*nx+i;
+    const x0=X.findIndex(x=>close(x,s.x)),y0=Y.findIndex(y=>close(y,s.y));
+    const x1=X.findIndex(x=>close(x,e.x)),y1=Y.findIndex(y=>close(y,e.y));
+    if(Math.min(x0,y0,x1,y1)<0)return best;
+    const start=at(x0,y0),target=at(x1,y1);
+    const dist=new Map(),prev=new Map(),heap=[];
+    const put=(key,g,f)=>{heap.push({key,g,f});let i=heap.length-1;while(i){const j=(i-1)>>1;if(heap[j].f<=heap[i].f)break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j}};
+    const take=()=>{const a=heap[0],b=heap.pop();if(heap.length){heap[0]=b;let i=0;while(true){let j=2*i+1,k=j+1,t=i;if(j<heap.length&&heap[j].f<heap[t].f)t=j;if(k<heap.length&&heap[k].f<heap[t].f)t=k;if(t===i)break;[heap[i],heap[t]]=[heap[t],heap[i]];i=t}}return a};
+    const encode=(v,dir)=>v*3+dir;
+    const k0=encode(start,0);dist.set(k0,0);put(k0,0,geometric);
+    let goal=null,steps=0;
+    while(heap.length&&steps++<70000){
+      const item=take();if(item.g!==dist.get(item.key))continue;
+      const v=Math.floor(item.key/3),direction=item.key%3;
+      if(v===target){goal=item.key;break}
+      const i=v%nx,j=Math.floor(v/nx),p=xy(X[i],Y[j]);
+      for(const [di,dj,newDir] of [[1,0,1],[-1,0,1],[0,1,2],[0,-1,2]]){
+        const ii=i+di,jj=j+dj;if(ii<0||ii>=nx||jj<0||jj>=ny)continue;
+        const q=xy(X[ii],Y[jj]);if(!segSafe(p,q,boxes))continue;
+        const g=item.g+Math.abs(q.x-p.x)+Math.abs(q.y-p.y)+(direction&&direction!==newDir?.001:0);
+        const kk=encode(at(ii,jj),newDir);if(g<(dist.get(kk)??Infinity)){
+          dist.set(kk,g);prev.set(kk,item.key);
+          const h=Math.abs(e.x-q.x)+Math.abs(e.y-q.y);
+          put(kk,g,g+h);
+        }
+      }
+    }
+    if(goal===null)return best;
+    const nodes=[];for(let k=goal;k!==undefined;k=prev.get(k)){
+      const v=Math.floor(k/3);nodes.push(xy(X[v%nx],Y[Math.floor(v/nx)]));
+    }
+    const path=simplifyPath(nodes.reverse());
+    return !best||pathCost(path)<pathCost(best)?path:best;
+  }
+  function sidePort(r,side,fraction=0.5,off=PORT_LENGTH){
+    const x=(side==='top'||side==='bottom')?r.left+r.width*fraction:r.midX;
+    const y=(side==='left'||side==='right')?r.top+r.height*fraction:r.midY;
+    if(side==='left')return {edge:xy(r.left,y),outside:xy(r.left-off,y)};
+    if(side==='right')return {edge:xy(r.right,y),outside:xy(r.right+off,y)};
+    if(side==='top')return {edge:xy(x,r.top),outside:xy(x,r.top-off)};
+    return {edge:xy(x,r.bottom),outside:xy(x,r.bottom+off)};
+  }
+  function possiblePairs(a,b,kind){
+    const dx=b.midX-a.midX,dy=b.midY-a.midY;
+    const vertical=dy>=0?['bottom','top']:['top','bottom'];
+    const horizontal=dx>=0?['right','left']:['left','right'];
+    const p=[...new Set([
+      horizontal.join('|'),vertical.join('|'),
+      vertical[0]+'|'+horizontal[1],horizontal[0]+'|'+vertical[1],
+      vertical[0]+'|'+horizontal[0],horizontal[1]+'|'+vertical[1],
+      (dx>=0?'left':'right')+'|'+horizontal[1],vertical[0]+'|'+(dx>=0?'right':'left'),
+      (dy>=0?'top':'bottom')+'|'+vertical[1],horizontal[0]+'|'+(dy>=0?'bottom':'top')
+    ])].map(x=>x.split('|'));
+    // A topologia principal é vertical, mas a posição manual prevalece.
+    const aligned=Math.abs(dx)>Math.min(a.width,b.width)*.7&&Math.abs(dy)<Math.min(a.height,b.height)*.85;
+    const below=dy>Math.min(a.height,b.height)*.5;
+    if(aligned)p.unshift(horizontal);
+    else if(below&&kind==='related')p.unshift([vertical[0],horizontal[1]],[vertical[0],vertical[1]]);
+    else if(Math.abs(dx)<Math.min(a.width,b.width)*.45)p.unshift(vertical);
+    const seen=new Set();return p.filter(pair=>{const s=pair.join('|');if(seen.has(s))return false;seen.add(s);return true});
+  }
+  const sideCapacity=(rect,side)=>Math.max(1,Math.floor(((side==='top'||side==='bottom')?rect.width-26:rect.height-20)/13)+1);
+  function validArrowApproach(points,side){
+    if(points.length<2)return false;
+    const tip=points.at(-1),before=points.at(-2);
+    const dx=tip.x-before.x,dy=tip.y-before.y;
+    const distance=Math.abs(dx)+Math.abs(dy);
+    if(distance+0.05<END_PORT_LENGTH)return false;
+    if(side==='left')return dx>0&&close(dy,0);
+    if(side==='right')return dx<0&&close(dy,0);
+    if(side==='top')return dy>0&&close(dx,0);
+    if(side==='bottom')return dy<0&&close(dx,0);
+    return false;
+  }
+  // Direção da porta precisa ser respeitada, mesmo em ligações curtas.
+  function outwardOK(a,b,side){
+    const dx=b.x-a.x,dy=b.y-a.y;
+    if(side==='bottom')return close(dx,0)&&dy>0;
+    if(side==='top')return close(dx,0)&&dy<0;
+    if(side==='left')return close(dy,0)&&dx<0;
+    return close(dy,0)&&dx>0;
+  }
+  // Proíbe cotovelos visíveis com trechos de 1–9px. A exceção é a ligação
+  // inteiramente reta entre portas frente a frente, sem nenhuma curva.
+  function noMicroBends(points){
+    if(points.length<=2)return true;
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      const length=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+      if(length<10-.01)return false;
+    }
+    return true;
+  }
+  function getRoutedPath(from,to,rects,pair,exactPorts){
+    const a=rects.get(from),b=rects.get(to);
+    if(!a||!b||from===to)return null;
+    const [first,second]=pair;
+    const ratios=exactPorts||[.5,.5];
+    const start=sidePort(a,first,ratios[0],PORT_LENGTH);
+    const end=sidePort(b,second,ratios[1],Math.max(PORT_LENGTH,END_PORT_LENGTH));
+    const foreignRects=new Map([...rects].filter(([id])=>id!==from&&id!==to));
+    const allReal=expanded(rects,0);
+    const allProtected=expanded(rects,ROUTE_GAP);
+    const foreignProtected=expanded(foreignRects,ROUTE_GAP);
+
+    // Única exceção à margem da PRÓPRIA caixa: a haste perpendicular que
+    // a conecta à rota. Obstáculos de outros cards preservam 16px.
+    const facing=simplifyPath([start.edge,end.edge]);
+    if(facing.length===2&&outwardOK(facing[0],facing[1],first)&&
+       safePolyline(facing,allReal)&&safePolyline(facing,foreignProtected)&&
+       validArrowApproach(facing,second))return facing;
+
+    let best=null;
+    const consider=core=>{
+      core=simplifyPath(core);
+      if(core.length<2||!safePolyline(core,allProtected))return;
+      // Comparar o caminho INTEIRO. A escolha anterior considerava só a
+      // rota entre as hastes, e por isso preferia 3 curvas a 1 curva.
+      const points=simplifyPath([start.edge,...core,end.edge]);
+      if(points.length<2||!outwardOK(points[0],points[1],first))return;
+      if(!validArrowApproach(points,second)||!noMicroBends(points))return;
+      if(!safePolyline(points,allReal)||!safePolyline(points,foreignProtected))return;
+      if(!best||comparePaths(points,best)<0)best=points;
+    };
+    const s=start.outside,e=end.outside;
+    // Ambas as versões de 1 curva precisam ser avaliadas. O primeiro
+    // cotovelo encontrado NÃO pode ditar a rota se a outra fica reta
+    // na saída do card e elimina curvas no percurso completo.
+    consider([s,e]);
+    consider([s,xy(s.x,e.y),e]);
+    consider([s,xy(e.x,s.y),e]);
+    // Alternativas com dois cotovelos para obstáculos intermediários.
+    consider([s,xy((s.x+e.x)/2,s.y),xy((s.x+e.x)/2,e.y),e]);
+    consider([s,xy(s.x,(s.y+e.y)/2),xy(e.x,(s.y+e.y)/2),e]);
+    for(const r of allProtected){
+      for(const x of [r.left,r.right])consider([s,xy(x,s.y),xy(x,e.y),e]);
+      for(const y of [r.top,r.bottom])consider([s,xy(s.x,y),xy(e.x,y),e]);
+    }
+    // A* só é necessário se as soluções simples não atingirem o limite
+    // matemático de distância Manhattan. Evita desvios e trabalho extra.
+    const minimum=Math.abs(start.edge.x-end.edge.x)+Math.abs(start.edge.y-end.edge.y);
+    if(!best||lengthOf(best)>minimum+.15){
+      const alt=findRoute(s,e,allProtected);
+      if(alt)consider(alt);
+    }
+    return best;
+  }
+  function edgeList(rects){
+    const edges=[];
+    rects.forEach((r,id)=>{
+      const n=node(id);if(n?.parentId&&rects.has(n.parentId))edges.push({key:`parent:${n.parentId}→${id}`,from:n.parentId,to:id,kind:'related'});
+    });
+    tab().links.forEach((link,i)=>{
+      if(rects.has(link.from)&&rects.has(link.to)&&link.from!==link.to)
+        edges.push({key:`link:${link.id||i}`,from:link.from,to:link.to,kind:'interlink'});
+    });
+    return edges;
+  }
+  // OITO pontos fixos por card: 3 em cima, 3 embaixo e APENAS
+  // o ponto central em cada lateral. Todos os laterais entram/saem a 50%.
+  const PORT_INSET=19;
+  function portIndices(side){return side==='left'||side==='right'?[1]:[0,1,2]}
+  function fixedFraction(r,side,index){
+    if(side==='left'||side==='right')return .5;
+    const span=r.width;
+    const inset=Math.min(PORT_INSET,span*.27);
+    return [inset/span,.5,1-inset/span][index];
+  }
+  function portChoice(a,b){
+    const nearX=Math.abs(a.midX-b.midX)<12;
+    const below=b.top>=a.bottom-8;
+    const above=b.bottom<=a.top+8;
+    if(below){
+      // Mesmo eixo: sempre centro inferior → centro superior.
+      if(nearX)return {from:'bottom',to:'top',fi:1,ti:1};
+      if(b.midX>a.midX){
+        // A borda esquerda deve ultrapassar a âncora inferior esquerda.
+        if(b.left<=a.left+PORT_INSET)return {from:'bottom',to:'top',fi:1,ti:1};
+        // Próximo/abaixo: inferior esquerda; totalmente à direita: inferior direita.
+        return {from:'bottom',to:'left',fi:b.left>=a.right?2:0,ti:1};
+      }
+      if(b.right>=a.right-PORT_INSET)return {from:'bottom',to:'top',fi:1,ti:1};
+      return {from:'bottom',to:'right',fi:b.right<=a.left?0:2,ti:1};
+    }
+    if(above){
+      if(nearX)return {from:'top',to:'bottom',fi:1,ti:1};
+      if(b.midX>a.midX)return {from:'top',to:'left',fi:b.left>=a.right?2:0,ti:1};
+      return {from:'top',to:'right',fi:b.right<=a.left?0:2,ti:1};
+    }
+    // Mesmo nível: conectar as faces voltadas uma para a outra.
+    if(b.midX>=a.midX)return {from:'right',to:'left',fi:1,ti:1};
+    return {from:'left',to:'right',fi:1,ti:1};
+  }
+  function routeSafe(points,rects,exclude=new Set(),pad=8){
+    const boxes=[...rects.entries()].filter(([id])=>!exclude.has(id)).map(([,r])=>({
+      left:r.left-pad,right:r.right+pad,top:r.top-pad,bottom:r.bottom+pad
+    }));
+    return safePolyline(points,boxes);
+  }
+  function connectedPath(edge,rects,fromSide,toSide,fi,ti){
+    const a=rects.get(edge.from),b=rects.get(edge.to);
+    const f=fixedFraction(a,fromSide,fi),t=fixedFraction(b,toSide,ti);
+    const p=getRoutedPath(edge.from,edge.to,rects,[fromSide,toSide],[f,t]);
+    if(!p)return null;
+    return {path:p,fromSide,toSide,fi,ti,f,t};
+  }
+  function pathLowerBound(a,b){
+    const dx=Math.max(0,b.left-a.right,a.left-b.right);
+    const dy=Math.max(0,b.top-a.bottom,a.top-b.bottom);
+    return dx+dy;
+  }
+  // Avalia os oito pontos de AMBAS as caixas, sem desistir da busca
+  // quando uma primeira combinação atinge o limite Manhattan local.
+  // Esse limite só é válido para aquela combinação de portas, não para
+  // outras saídas/entradas, que podem ser significativamente mais curtas.
+  // A ordem das portas e a rota anterior só servem como desempate.
+  const ROUTE_TIE_EPS=.15;
+  function portTiePriority(spec,ideal,previous){
+    let rank=0;
+    if(spec.fromSide!==ideal.from)rank+=4;
+    if(spec.toSide!==ideal.to)rank+=4;
+    if(spec.fi!==ideal.fi)rank+=1;
+    if(spec.ti!==ideal.ti)rank+=1;
+    if(previous&&previous.fromSide===spec.fromSide&&previous.toSide===spec.toSide&&previous.fi===spec.fi&&previous.ti===spec.ti)rank-=.5;
+    return rank;
+  }
+  // Não desenhar uma ida e volta (S ou U) quando é possível ligar os
+  // mesmos cards com traços que avançam sempre na mesma direção. Isso evita
+  // que um ponto próximo da borda gere três cotovelos para evitar a própria
+  // margem de proteção do destino. Com obstáculos externos, desvios seguem
+  // permitidos e ganha o menor percurso efetivo.
+  function noAxisReversal(points){
+    let xDirection=0,yDirection=0;
+    for(let i=1;i<points.length;i++){
+      const dx=points[i].x-points[i-1].x;
+      const dy=points[i].y-points[i-1].y;
+      if(Math.abs(dx)>.08){const dir=Math.sign(dx);if(xDirection&&xDirection!==dir)return false;xDirection=dir}
+      if(Math.abs(dy)>.08){const dir=Math.sign(dy);if(yDirection&&yDirection!==dir)return false;yDirection=dir}
+    }
+    return true;
+  }
+  function chooseShortestRoute(edge,rects,respectPortReservations=false){
+    const a=rects.get(edge.from),b=rects.get(edge.to);
+    if(!a||!b)return null;
+    const ideal=portChoice(a,b),previous=connectionPorts.get(edge.key);
+    // Uma ligação perfeitamente reta entre as faces preferidas já é ótima.
+    // Evita executar busca exaustiva desnecessária em cards alinhados.
+    const straight=connectedPath(edge,rects,ideal.from,ideal.to,ideal.fi,ideal.ti);
+    if(straight?.path?.length===2 &&
+       (close(straight.path[0].x,straight.path[1].x)||close(straight.path[0].y,straight.path[1].y)) &&
+       (!respectPortReservations || (!portTaken(edge.from,straight.fromSide,straight.f)&&
+         !portTaken(edge.to,straight.toSide,straight.t))))return straight;
+    const sides=['bottom','top','left','right'];
+    const options=[];
+    for(const fromSide of sides)for(const fi of portIndices(fromSide)){
+      const f=fixedFraction(a,fromSide,fi);
+      if(respectPortReservations&&portTaken(edge.from,fromSide,f))continue;
+      const p1=sidePort(a,fromSide,f).edge;
+      for(const toSide of sides)for(const ti of portIndices(toSide)){
+        const t=fixedFraction(b,toSide,ti);
+        if(respectPortReservations&&portTaken(edge.to,toSide,t))continue;
+        const p2=sidePort(b,toSide,t).edge;
+        const theoretical=Math.abs(p1.x-p2.x)+Math.abs(p1.y-p2.y);
+        const spec={fromSide,toSide,fi,ti,f,t,theoretical};
+        spec.priority=portTiePriority(spec,ideal,previous);
+        options.push(spec);
+      }
+    }
+    // Limite inferior global por distância Manhattan entre as PORTAS.
+    // Ordenar por esse valor permite podar alternativas comprovadamente
+    // maiores, mas nunca impede avaliar outra porta que possa ser menor.
+    options.sort((x,y)=>x.theoretical-y.theoretical||x.priority-y.priority);
+    let best=null,bestClean=null,bestByEntry=null,bestCleanByEntry=null;
+    const preferMonotonic=true;
+    const isBetter=(a,b)=>!b||comparePaths(a.path,b.path)<0||
+      (comparePaths(a.path,b.path)===0&&a.priority<b.priority);
+    for(const spec of options){
+      // Todas as portas de saída são comparadas, nas duas direções. A
+      // ENTRADA determinada pela geometria do destino tem preferência;
+      // mudar para outra face só é justificável se estiver bloqueada ou
+      // exigir um desvio muito grande. Dentro de cada face, distância total
+      // é o primeiro critério e curvas são o desempate.
+      const bound=bestCleanByEntry||bestByEntry;
+      if(bound&&spec.theoretical>lengthOf(bound.path)*1.5+80)break;
+      const candidate=connectedPath(edge,rects,spec.fromSide,spec.toSide,spec.fi,spec.ti);
+      if(!candidate)continue;
+      const ranked={...candidate,priority:spec.priority};
+      const monotonic=noAxisReversal(ranked.path);
+      if(isBetter(ranked,best))best=ranked;
+      if(monotonic&&isBetter(ranked,bestClean))bestClean=ranked;
+      if(spec.toSide===ideal.to){
+        if(isBetter(ranked,bestByEntry))bestByEntry=ranked;
+        if(monotonic&&isBetter(ranked,bestCleanByEntry))bestCleanByEntry=ranked;
+      }
+    }
+    const preferred=bestCleanByEntry||bestByEntry;
+    const alternate=bestClean||best;
+    if(!preferred)return alternate;
+    // Exceção aprovada: quando manter a face de chegada exigir uma volta
+    // claramente excessiva, permitir a melhor entrada alternativa.
+    if(alternate&&lengthOf(preferred.path)>lengthOf(alternate.path)*1.5+60)return alternate;
+    return preferred;
+
+  }
+  function chooseDistributionRoute(edge,rects){
+    return chooseShortestRoute(edge,rects,false);
+  }
+  const usedEndPorts=new Map();
+  function reservePort(id,side,fraction){
+    const key=id+'|'+side;
+    if(!usedEndPorts.has(key))usedEndPorts.set(key,[]);
+    usedEndPorts.get(key).push(fraction);
+  }
+  function portTaken(id,side,f){
+    const r=allVisibleRects().get(id);if(!r)return false;
+    const span=(side==='top'||side==='bottom')?r.width:r.height;
+    return (usedEndPorts.get(id+'|'+side)||[]).some(value=>Math.abs(f-value)*span<12);
+  }
+  // Compartilhamento NÃO participa da decisão de portas.
+  // Só reúne trajetos que, calculados individualmente, já usariam a mesma saída.
+  const sharedTrunks=[];
+  const sharedArms=new Map();
+  function collectSharedTrunks(edges,rects){
+    sharedTrunks.length=0;sharedArms.clear();
+    const groups=new Map();
+    for(const edge of edges){
+      if(edge.kind!=='related')continue;
+      const pts=routeById.get(edge.key);
+      if(!pts||pts.length<2)continue;
+      const p=pts[0],q=pts[1];
+      const vertical=close(p.x,q.x),horizontal=close(p.y,q.y);
+      if(!vertical&&!horizontal)continue;
+      const direction=vertical?(q.y>p.y?'D':'U'):(q.x>p.x?'R':'L');
+      const key=edge.from+'|'+p.x.toFixed(2)+'|'+p.y.toFixed(2)+'|'+direction;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push({edge,pts,length:Math.abs(q.x-p.x)+Math.abs(q.y-p.y),vertical});
+    }
+    for(const group of groups.values()){
+      if(group.length<2)continue;
+      // Um mesmo segmento pode terminar em Y diferentes para cada filho.
+      // Compartilhar até a primeira derivação, mesmo sem vértices iguais.
+      const common=Math.min(...group.map(g=>g.length));
+      if(common<10)continue;
+      const origin=group[0].pts[0],q=group[0].pts[1];
+      const dx=Math.sign(q.x-origin.x),dy=Math.sign(q.y-origin.y);
+      const end=xy(origin.x+dx*common,origin.y+dy*common);
+      const arms=new Map();
+      let valid=true;
+      for(const g of group){
+        const rest=(g.length<=common+.08?g.pts.slice(2):g.pts.slice(1));
+        const arm=simplifyPath([end,...rest]);
+        // Nunca fazer a própria seta desaparecer ao agrupar uma ligação
+        // que termina exatamente no fim do tronco.
+        if(arm.length<2||!noMicroBends(arm)){valid=false;break}
+        arms.set(g.edge.key,arm);
+      }
+      if(!valid)continue;
+      sharedTrunks.push({from:group[0].edge.from,points:[origin,end],edges:group.map(g=>g.edge.key)});
+      for(const [key,arm] of arms)sharedArms.set(key,arm);
+    }
+  }
+  // A bifurcação de um segmento reto é sempre seu ponto médio. O ramo
+  // perpendicular é aceito somente se permanecer ortogonal e livre de cards.
+  function centerSharedBifurcations(edges,rects){
+    const groups=new Map();
+    for(const edge of edges.filter(e=>e.kind==='related')){
+      if(!groups.has(edge.from))groups.set(edge.from,[]);
+      groups.get(edge.from).push(edge);
+    }
+    const boxes=expanded(rects,6);
+    for(const siblings of groups.values()){
+      // Selecionar como referência a ligação realmente reta entre os dois cards.
+      // O segmento já é independente do número de ramificações.
+      const mains=siblings.filter(e=>{
+        const path=routeById.get(e.key);
+        return path?.length===2&&lengthOf(path)>=70;
+      }).sort((a,b)=>lengthOf(routeById.get(b.key))-lengthOf(routeById.get(a.key)));
+      let completed=false;
+      for(const main of mains){
+        if(completed)break;
+        const primary=routeById.get(main.key),[a,b]=primary;
+        const h=close(a.y,b.y),v=close(a.x,b.x);
+        if(!h&&!v)continue;
+        const mid=xy((a.x+b.x)/2,(a.y+b.y)/2);
+        const branchRoutes=[];
+        for(const sibling of siblings){
+          if(sibling.key===main.key)continue;
+          const original=routeById.get(sibling.key);
+          if(!original?.length||!close(a.x,original[0].x)||!close(a.y,original[0].y))continue;
+          const end=original.at(-1);
+          // A derivação deve começar perpendicular à linha principal.
+          const corner=h?xy(mid.x,end.y):xy(end.x,mid.y);
+          if(close(mid.x,corner.x)&&close(mid.y,corner.y))continue;
+          const newRoute=simplifyPath([mid,corner,end]);
+          if(newRoute.length<2||!noMicroBends(newRoute))continue;
+          const protectedBoxes=boxes.filter(box=>{
+            // Permitido tocar apenas o contorno das caixas nas pontas.
+            const src=rects.get(sibling.from),dst=rects.get(sibling.to);
+            return ![src,dst].some(r=>r&&Math.abs(box.left-(r.left-6))<.1&&Math.abs(box.top-(r.top-6))<.1);
+          });
+          if(!safePolyline(newRoute,protectedBoxes))continue;
+          // O caminho completo precisa alcançar o mesmo destino e não cruzar obstáculos.
+          branchRoutes.push([sibling.key,newRoute]);
+        }
+        if(!branchRoutes.length)continue;
+        const keys=new Set([main.key,...branchRoutes.map(x=>x[0])]);
+        // Não misturar com troncos compartilhados calculados antes da
+        // centralização. Outros troncos, independentes, são mantidos.
+        for(let i=sharedTrunks.length-1;i>=0;i--){
+          const trunk=sharedTrunks[i];
+          if(trunk.edges.some(k=>keys.has(k))){
+            for(const k of trunk.edges)sharedArms.delete(k);
+            sharedTrunks.splice(i,1);
+          }
+        }
+        // Novo tronco: comprimento da origem ao meio, independentemente
+        // de orientação. Os ramos continuam a partir do meio.
+        sharedTrunks.push({from:main.from,points:[a,mid],edges:[...keys]});
+        sharedArms.set(main.key,[mid,b]);
+        for(const [key,path] of branchRoutes)sharedArms.set(key,path);
+        completed=true;
+      }
+    }
+  }
+  function planLinks(rects){
+    routeById.clear();routingDiagnostics.length=0;usedEndPorts.clear();
+    const edges=edgeList(rects);
+    // Calcular TODOS os filhos individualmente. Não agrupar antes de escolher as portas.
+    for(const edge of edges.filter(e=>e.kind==='related')){
+      const chosen=chooseDistributionRoute(edge,rects);
+      if(!chosen){routingDiagnostics.push('Sem rota: '+edge.from+' → '+edge.to);continue}
+      routeById.set(edge.key,chosen.path);
+      reservePort(edge.from,chosen.fromSide,chosen.f);
+      reservePort(edge.to,chosen.toSide,chosen.t);
+      connectionPorts.set(edge.key,{fromSide:chosen.fromSide,toSide:chosen.toSide,fi:chosen.fi,ti:chosen.ti});
+    }
+    // Interligações: a mesma busca global, agora com reserva de portas
+    // independentes. Não usar uma combinação de faces predefinida como
+    // condição para interromper a busca em nenhuma direção.
+    for(const edge of edges.filter(e=>e.kind==='interlink')){
+      const chosen=chooseShortestRoute(edge,rects,true);
+      if(!chosen){routingDiagnostics.push('Sem rota: '+edge.from+' → '+edge.to);continue}
+      routeById.set(edge.key,chosen.path);
+      reservePort(edge.from,chosen.fromSide,chosen.f);
+      reservePort(edge.to,chosen.toSide,chosen.t);
+      connectionPorts.set(edge.key,{fromSide:chosen.fromSide,toSide:chosen.toSide,fi:chosen.fi,ti:chosen.ti});
+    }
+    collectSharedTrunks(edges,rects);
+    centerSharedBifurcations(edges,rects);
+    const alive=new Set(edges.map(e=>e.key));
+    for(const key of connectionPorts.keys())if(!alive.has(key))connectionPorts.delete(key);
+    return edges;
+  }
+  function preferredPair(a,b,edge){
+    if(!a||!b)return ['bottom','top'];
+    const p=portChoice(a,b);return [p.from,p.to];
+  }
+  function addSvgLink(svg,edge){
+    const points=sharedArms.get(edge.key)||routeById.get(edge.key);if(!points)return;
+    const pts=points.map(p=>({...p}));
+    const tip=pts.at(-1),prev=pts.at(-2);
+    if(prev){const dx=Math.sign(tip.x-prev.x),dy=Math.sign(tip.y-prev.y);pts[pts.length-1]=xy(tip.x-dx*ARROW_TIP_OFFSET,tip.y-dy*ARROW_TIP_OFFSET)}
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',pts.map((p,i)=>`${i?'L':'M'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' '));
+    path.dataset.from=edge.from;path.dataset.to=edge.to;path.dataset.routekey=edge.key;
+    path.setAttribute('class',`flow-line ${edge.kind}`);
+    path.setAttribute('marker-end',edge.kind==='interlink'?'url(#arrow-link)':'url(#arrow-related)');
+    svg.appendChild(path);
+  }
+  function drawLines(){
+    const world=$('world'),svg=$('lines'),rects=allVisibleRects();
+    svg.innerHTML=`<defs><marker id="arrow-related" viewBox="0 0 9 9" refX="7.5" refY="4.5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1.5 L7 4.5 L1 7.5" fill="none" stroke="#929ba9" stroke-width="1.6" stroke-linecap="round"/></marker><marker id="arrow-link" viewBox="0 0 9 9" refX="7.5" refY="4.5" markerWidth="6" markerHeight="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1.5 L7 4.5 L1 7.5" fill="none" stroke="#6586a2" stroke-width="1.6" stroke-linecap="round"/></marker></defs>`;
+    let maxX=$('canvas').clientWidth,maxY=390;
+    rects.forEach(r=>{maxX=Math.max(maxX,r.right+100);maxY=Math.max(maxY,r.bottom+140)});
+    world.style.minWidth=Math.ceil(maxX)+'px';world.style.minHeight=Math.ceil(maxY)+'px';
+    const width=Math.max(world.offsetWidth,maxX),height=Math.max(world.offsetHeight,maxY);
+    svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    svg.style.width=width+'px';svg.style.height=height+'px';
+    const edges=planLinks(rects);
+    for(const trunk of sharedTrunks){
+      const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d',trunk.points.map((pt,i)=>`${i?'L':'M'} ${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`).join(' '));
+      p.setAttribute('class','flow-line related');
+      p.dataset.shared='true';p.dataset.from=trunk.from;
+      svg.appendChild(p);
+    }
+    for(const edge of edges)addSvgLink(svg,edge);
+    if(routingDiagnostics.length)console.warn('[Fluxo] Falhas de ligação:',routingDiagnostics.join('; '));
+    renderBranchControls(rects);
+  }
+  function toggleBranch(id){
+    const n=node(id);if(!n||!n.children?.length)return;
+    snapshot();n.collapsed=!n.collapsed;save();renderCanvas();
+    toast(n.collapsed?'Distribuições recolhidas':'Distribuições expandidas');
+  }
+  function toggleEdgeBranch(parentId,childId){
+    const parent=node(parentId);
+    if(!parent?.children?.includes(childId))return;
+    snapshot();
+    const closed=new Set(parent.collapsed?parent.children:(parent.collapsedEdges||[]));
+    const wasClosed=closed.has(childId);
+    if(wasClosed)closed.delete(childId);else closed.add(childId);
+    parent.collapsed=false;
+    parent.collapsedEdges=[...closed];
+    save();renderCanvas();
+    toast(wasClosed?'Ramificação expandida':'Ramificação recolhida');
+  }
+  const branchControlAnchors=new Map();
+  function renderBranchControls(rects){
+    const holder=$('branch-controls');holder.replaceChildren();
+    rects.forEach((r,id)=>{
+      const n=node(id);if(!n?.children?.length)return;
+      n.children.forEach((child,i)=>{
+        const closed=(n.collapsedEdges||[]).includes(child)||n.collapsed;
+        const key=`parent:${id}→${child}`;
+        const points=sharedArms.get(key)||routeById.get(key);
+        let x,y;
+        if(points?.length>1){
+          const a=points[0],b=points[1];
+          const distance=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);
+          const offset=Math.min(distance/2,Math.max(16,Math.min(distance-8,24)));
+          x=a.x+Math.sign(b.x-a.x)*offset;y=a.y+Math.sign(b.y-a.y)*offset;
+          branchControlAnchors.set(`${id}→${child}`,{dx:x-r.left,dy:y-r.top});
+        }else{
+          // Ao recolher, preservar a posição do controle em relação ao card,
+          // inclusive para saídas laterais e superiores.
+          const prior=branchControlAnchors.get(`${id}→${child}`);
+          if(prior){x=r.left+prior.dx;y=r.top+prior.dy}
+          else{
+            const fraction=(i+1)/(n.children.length+1);
+            x=r.left+20+Math.max(16,r.width-40)*fraction;y=r.bottom+21;
+          }
+        }
+        // Evitar que vários controles coincidam na mesma saída.
+        const occupied=[...holder.children].map(el=>({x:parseFloat(el.style.left)+18,y:parseFloat(el.style.top)+18}));
+        if(occupied.some(pt=>Math.hypot(pt.x-x,pt.y-y)<28)){
+          const original={x,y};
+          for(let k=1;k<=12;k++){
+            const sign=k%2?1:-1, step=Math.ceil(k/2)*32;
+            const px=original.x+(points?.length>1&&Math.abs(points[1].x-points[0].x)>1?sign*step:0);
+            const py=original.y+(points?.length>1&&Math.abs(points[1].y-points[0].y)>1?sign*step:0);
+            if(!occupied.some(pt=>Math.hypot(pt.x-px,pt.y-py)<28)){
+              x=px;y=py;break;
+            }
+          }
+        }
+        const button=document.createElement('button');
+        button.type='button';button.className='branch-toggle'+(closed?' is-collapsed':'');
+        button.dataset.collapse=id;button.dataset.child=child;
+        button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
+        const label=(closed?'Expandir':'Recolher')+' ramificação '+(node(child)?.title||'')+' de '+n.title;
+        button.title=label;button.setAttribute('aria-label',label);
+        button.setAttribute('aria-expanded',String(!closed));
+        const glyph=document.createElement('span');glyph.className='toggle-glyph';glyph.textContent=closed?'▸':'−';
+        button.append(glyph);button.addEventListener('click',()=>toggleEdgeBranch(id,child));
+        holder.append(button);
+      });
+    });
+  }
+  function showGuide(y,left,right){
+    const g=$('align-guide');
+    if(y==null){g.style.display='none';return}
+    g.style.display='block';g.style.top=y+'px';g.style.left=Math.max(0,left-10)+'px';g.style.width=(Math.max(40,right-left+20))+'px';
+  }
+  function showVerticalGuide(x,top,bottom){
+    const g=$('align-guide-v');
+    if(x==null){g.style.display='none';return}
+    g.style.display='block';g.style.left=x+'px';g.style.top=Math.max(0,top-22)+'px';g.style.height=Math.max(45,bottom-top+44)+'px';
+  }
+  // Os eixos das linhas já desenhadas são referências magnéticas durante o arraste.
+  function existingVerticalAxes(excludeId,excludeIds=new Set()){
+    const axes=[];
+    $('lines').querySelectorAll('path.flow-line').forEach(path=>{
+      if(path.dataset.from===excludeId||path.dataset.to===excludeId||excludeIds.has(path.dataset.from)||excludeIds.has(path.dataset.to))return;
+      const coords=[...path.getAttribute('d').matchAll(/[ML]\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(m=>({x:+m[1],y:+m[2]}));
+      for(let i=1;i<coords.length;i++){
+        const a=coords[i-1],b=coords[i];
+        if(Math.abs(a.x-b.x)<1.5&&Math.abs(a.y-b.y)>=12){
+          axes.push({x:Math.round((a.x+b.x)/2),top:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y)});
+        }
+      }
+    });
+    return axes;
+  }
+  function snapToPeers(id,x,y,excludeIds=new Set()){
+    const el=$('world').querySelector(`[data-node="${CSS.escape(id)}"]`);
+    if(!el)return {x,y};
+    const r=layoutRect(el),w=r.width,h=r.height,others=allVisibleRects();others.delete(id);for(const selected of excludeIds)others.delete(selected);
+    let best=null,dist=Infinity;
+    others.forEach(other=>{
+      const closeX=(x<other.right+310&&x+w>other.left-310);
+      const d=Math.abs(y-other.top);
+      if(closeX&&d<=17&&d<dist){best=other;dist=d}
+    });
+    if(best){y=best.top;showGuide(y+h/2,Math.min(x,best.left),Math.max(x+w,best.right))}
+    else showGuide(null);
+    let cardSnap=22;
+    others.forEach(other=>{
+      if(Math.abs(y-other.top)>25)return;
+      for(const candidate of [other.right+22,other.left-w-22]){
+        if(candidate<12)continue;
+        const d=Math.abs(x-candidate);
+        if(d<cardSnap){cardSnap=d;x=candidate}
+      }
+    });
+    // Encaixe pelos eixos centrais dos cards (inclusive pai e filho).
+    // Centralização precisa prevalece sobre ímãs próximos de linhas, evitando
+    // um desvio residual de 1 ou 2 px numa ligação que deveria ser reta.
+    let centerSnap=null,centerDistance=18;
+    others.forEach(other=>{
+      const d=Math.abs((x+w/2)-other.midX);
+      if(d<centerDistance){centerDistance=d;centerSnap=other}
+    });
+    if(centerSnap){
+      x=centerSnap.midX-w/2;
+      showVerticalGuide(centerSnap.midX,Math.min(y,centerSnap.top),Math.max(y+h,centerSnap.bottom));
+      return {x,y};
+    }
+    // Outra linha vertical já existente atrai a saída/entrada do card para o mesmo X.
+    // Não força encaixes que fariam o card ocupar o espaço de outro card.
+    const isSlotFree=testX=>[...others.values()].every(o=>!overlap({x:testX,y,width:w,height:h},o,9));
+    let nearest=null,score=18;
+    for(const axis of existingVerticalAxes(id,excludeIds)){
+      if(axis.top>y+h+125||axis.bottom<y-125)continue;
+      // Portas inferiores/superiores e corredor imediatamente lateral aos cards.
+      for(const [offset,penalty] of [[PORT_INSET,0],[w/2,1.5],[w-PORT_INSET,0],[-ROUTE_GAP,1],[w+ROUTE_GAP,1]]){
+        const testX=axis.x-offset,d=Math.abs(testX-x)+penalty;
+        if(testX<14||d>=score||!isSlotFree(testX))continue;
+        score=d;nearest={x:testX,axis};
+      }
+    }
+    if(nearest){x=nearest.x;showVerticalGuide(nearest.axis.x,Math.min(y,nearest.axis.top),Math.max(y+h,nearest.axis.bottom))}
+    else showVerticalGuide(null);
+    return {x,y};
+  }
+  function overlap(a,b,gap=12){
+    return a.x < b.right+gap&&a.x+a.width > b.left-gap&&a.y < b.bottom+gap&&a.y+a.height > b.top-gap;
+  }
+  // Uma posição só é aceita quando TODOS os cards mantêm um espaço livre.
+  // Filhos podem ficar ao lado da origem, mas nunca acima dela.
+  // Se um card bloquear uma ligação previamente válida, o arraste só pode
+  // avançar quando o roteador encontrar outra solução obedecendo à margem.
+  // A validacao de posicao e extremamente barata durante o arraste.
+  // O roteamento completo fica para o momento em que o card e solto: antes
+  // era chamado dezenas de vezes POR evento do mouse, deixando alguns
+  // cards praticamente impossiveis de arrastar.
+  function placementGeometryOK(id,x,y,rects=allVisibleRects()){
+    if(x<14||y<16||x>20000||y>20000)return false;
+    const current=rects.get(id);
+    if(!current)return false;
+    const proposed=asRect(x,y,current.width,current.height);
+    for(const [otherId,other] of rects){
+      if(otherId!==id&&overlap(proposed,other,CARD_GAP))return false;
+    }
+    // A hierarquia regula o layout automatico. No posicionamento MANUAL,
+    // um card pode ser alinhado na altura de outros cards, inclusive dos
+    // seus descendentes, sem invadir a area protegida de nenhum deles.
+    return true;
+  }
+  function routesRemainPossible(id,proposed,rects){
+    const test=new Map(rects);test.set(id,proposed);
+    const all=edgeList(test);
+    for(const edge of all){
+      const old=routeById.get(edge.key);
+      // Uma conexao independente nao afetada pela caixa movimentada
+      // preserva sua rota. Nao recalcular o fluxograma inteiro no drop.
+      if(edge.from!==id&&edge.to!==id&&(!old||
+         safePolyline(old,[{left:proposed.left-ROUTE_GAP,right:proposed.right+ROUTE_GAP,
+                            top:proposed.top-ROUTE_GAP,bottom:proposed.bottom+ROUTE_GAP}])))continue;
+      // As conexoes diretamente ligadas ao card precisam SEMPRE ser
+      // verificadas, mesmo que estivessem invisiveis no quadro anterior.
+      if(edge.kind==='related'){
+        if(!chooseDistributionRoute(edge,test))return false;
+      } else {
+        const a=test.get(edge.from),b=test.get(edge.to),ideal=portChoice(a,b);
+        let possible=false,seen=new Set();
+        for(const [fs,ts] of [[ideal.from,ideal.to],...possiblePairs(a,b,edge.kind)]){
+          const key=fs+'|'+ts;
+          if(seen.has(key))continue;
+          seen.add(key);
+          for(const fi of portIndices(fs)){
+            for(const ti of portIndices(ts)){
+              if(getRoutedPath(edge.from,edge.to,test,[fs,ts],
+                [fixedFraction(a,fs,fi),fixedFraction(b,ts,ti)])){
+                possible=true;break;
+              }
+            }
+            if(possible)break;
+          }
+          if(possible)break;
+        }
+        if(!possible)return false;
+      }
+    }
+    return true;
+  }
+  // Validacao rigorosa apenas na SOLTURA. O movimento usa a geometria
+  // para que a busca completa de rotas nao trave o pointermove.
+  function placementOK(id,x,y){
+    const rects=allVisibleRects();
+    if(!placementGeometryOK(id,x,y,rects))return false;
+    const current=rects.get(id);
+    return routesRemainPossible(id,asRect(x,y,current.width,current.height),rects);
+  }
+  // Se a versao anterior deixou um card com distancias menores que o
+  // permitido, sua movimentacao para FORA do conflito nao pode congelar.
+  // Deficit nao substitui a anticolisao normal; so e usado na recuperacao.
+  function geometryDeficit(id,x,y,rects){
+    const r=rects.get(id);if(!r)return Infinity;
+    const test=asRect(x,y,r.width,r.height);
+    let penalty=0;
+    for(const [otherId,o] of rects){
+      if(otherId===id)continue;
+      const dx=Math.max(0,o.left-test.right,test.left-o.right);
+      const dy=Math.max(0,o.top-test.bottom,test.top-o.bottom);
+      if(dx<CARD_GAP&&dy<CARD_GAP){
+        const gap=Math.max(dx,dy);
+        penalty+=(CARD_GAP-gap)+1;
+        if(dx===0&&dy===0){
+          const overlapX=Math.min(test.right,o.right)-Math.max(test.left,o.left);
+          const overlapY=Math.min(test.bottom,o.bottom)-Math.max(test.top,o.top);
+          penalty+=100+Math.min(overlapX,overlapY);
+        }
+      }
+    }
+    return penalty;
+  }
+  function chooseSafeMove(id,wanted,last){
+    const snap=snapToPeers(id,wanted.x,wanted.y);
+    const candidates=[snap,wanted,{x:snap.x,y:wanted.y},{x:wanted.x,y:snap.y},
+      {x:last.x,y:wanted.y},{x:wanted.x,y:last.y}];
+    const rects=allVisibleRects();
+    for(const p of candidates){
+      if(placementGeometryOK(id,p.x,p.y,rects))return p;
+    }
+    const debt=geometryDeficit(id,last.x,last.y,rects);
+    if(debt>0){
+      // Somente movimentos que REDUZEM uma violacao herdada podem
+      // atravessar gradualmente a zona de escape (nunca piora-la).
+      const recovery=candidates.find(p=>p.x>=14&&p.y>=16&&
+        geometryDeficit(id,p.x,p.y,rects)+.1<debt);
+      if(recovery)return recovery;
+    }
+    // Em posicao normal, parar junto da barreira em vez de pular sobre ela.
+    let low=0,high=1;
+    for(let i=0;i<13;i++){
+      const m=(low+high)/2;
+      const x=last.x+(wanted.x-last.x)*m,y=last.y+(wanted.y-last.y)*m;
+      if(placementGeometryOK(id,x,y,rects))low=m;else high=m;
+    }
+    return {x:last.x+(wanted.x-last.x)*low,y:last.y+(wanted.y-last.y)*low};
+  }
+  function setCardPos(id,x,y){
+    const el=$('world').querySelector(`[data-node="${CSS.escape(id)}"]`);
+    if(!el)return;
+    const natural=positions.get(id);if(!natural)return;
+    el.style.transform=`translate(${x-natural.x}px, ${y-natural.y}px)`;
+    // Um quadro não pode crescer além da posição ocupada pelos cards.
+    if(!window.__fluxoFramePending){
+      window.__fluxoFramePending=true;
+      requestAnimationFrame(()=>{window.__fluxoFramePending=false;drawLines()});
+    }
+  }
+  // Vários cards usam UM único deslocamento (dx/dy). As posições relativas
+  // nunca mudam; a anticolisão compara o grupo inteiro contra os demais.
+  function groupGeometryOK(ids,offset,baseRects){
+    const moving=new Set(ids);
+    for(const id of ids){
+      const r=baseRects.get(id);if(!r)return false;
+      const x=r.x+offset.dx,y=r.y+offset.dy;
+      if(x<14||y<16||x>20000||y>20000)return false;
+      const proposed=asRect(x,y,r.width,r.height);
+      for(const [otherId,other] of baseRects){
+        if(moving.has(otherId))continue;
+        if(overlap(proposed,other,CARD_GAP))return false;
+      }
+    }
+    return true;
+  }
+  function groupDeficit(ids,offset,baseRects){
+    const moving=new Set(ids);let debt=0;
+    for(const id of ids){
+      const r=baseRects.get(id);if(!r)return Infinity;
+      const test=asRect(r.x+offset.dx,r.y+offset.dy,r.width,r.height);
+      if(test.x<14)debt+=14-test.x;
+      if(test.y<16)debt+=16-test.y;
+      for(const [otherId,o] of baseRects){
+        if(moving.has(otherId))continue;
+        const dx=Math.max(0,o.left-test.right,test.left-o.right);
+        const dy=Math.max(0,o.top-test.bottom,test.top-o.bottom);
+        if(dx<CARD_GAP&&dy<CARD_GAP){
+          debt+=(CARD_GAP-Math.max(dx,dy))+1;
+          if(dx===0&&dy===0)debt+=100+Math.min(Math.min(test.right,o.right)-Math.max(test.left,o.left),Math.min(test.bottom,o.bottom)-Math.max(test.top,o.top));
+        }
+      }
+    }
+    return debt;
+  }
+  function chooseGroupSafeMove(d,wanted,last){
+    const anchor=d.startRects.get(d.id);
+    const snap=snapToPeers(d.id,anchor.x+wanted.dx,anchor.y+wanted.dy,d.movingSet);
+    const aligned={dx:snap.x-anchor.x,dy:snap.y-anchor.y};
+    const candidates=[aligned,wanted,{dx:aligned.dx,dy:wanted.dy},{dx:wanted.dx,dy:aligned.dy},
+      {dx:last.dx,dy:wanted.dy},{dx:wanted.dx,dy:last.dy}];
+    for(const candidate of candidates)if(groupGeometryOK(d.ids,candidate,d.startRects))return candidate;
+    const debt=groupDeficit(d.ids,last,d.startRects);
+    if(debt>0){
+      const rescue=candidates.find(candidate=>groupDeficit(d.ids,candidate,d.startRects)+.1<debt);
+      if(rescue)return rescue;
+    }
+    // Respeitar os limites sem fazer o grupo saltar sobre uma caixa.
+    let low=0,high=1;
+    for(let i=0;i<14;i++){
+      const m=(low+high)/2;
+      const candidate={dx:last.dx+(wanted.dx-last.dx)*m,dy:last.dy+(wanted.dy-last.dy)*m};
+      if(groupGeometryOK(d.ids,candidate,d.startRects))low=m;else high=m;
+    }
+    return {dx:last.dx+(wanted.dx-last.dx)*low,dy:last.dy+(wanted.dy-last.dy)*low};
+  }
+  function applyGroupOffset(d,offset){
+    for(const id of d.ids){
+      const r=d.startRects.get(id);
+      if(r)setCardPos(id,r.x+offset.dx,r.y+offset.dy);
+    }
+  }
+  // Validar conexões do grupo inteiro no destino FINAL, jamais card a card.
+  // Isso evita rejeitar um movimento válido porque o primeiro card foi
+  // verificado antes do segundo ocupar sua posição final.
+  function groupRoutesOK(d,offset){
+    const next=new Map(d.startRects);
+    for(const id of d.ids){
+      const r=d.startRects.get(id);
+      next.set(id,asRect(r.x+offset.dx,r.y+offset.dy,r.width,r.height));
+    }
+    for(const edge of edgeList(next)){
+      const old=routeById.get(edge.key);
+      let affected=d.movingSet.has(edge.from)||d.movingSet.has(edge.to);
+      if(!affected&&old){
+        for(const id of d.ids){
+          const r=next.get(id);
+          if(!safePolyline(old,[{left:r.left-ROUTE_GAP,right:r.right+ROUTE_GAP,top:r.top-ROUTE_GAP,bottom:r.bottom+ROUTE_GAP}])){
+            affected=true;break;
+          }
+        }
+      }
+      if(!affected)continue;
+      if(edge.kind==='related'){
+        if(!chooseDistributionRoute(edge,next))return false;
+      }else{
+        const a=next.get(edge.from),b=next.get(edge.to),ideal=portChoice(a,b);
+        let found=false;const seen=new Set();
+        for(const [fs,ts] of [[ideal.from,ideal.to],...possiblePairs(a,b,edge.kind)]){
+          const key=fs+'|'+ts;
+          if(seen.has(key))continue;seen.add(key);
+          for(const fi of portIndices(fs)){
+            for(const ti of portIndices(ts)){
+              const candidate=getRoutedPath(edge.from,edge.to,next,[fs,ts],[fixedFraction(a,fs,fi),fixedFraction(b,ts,ti)]);
+              if(candidate){found=true;break}
+            }
+            if(found)break;
+          }
+          if(found)break;
+        }
+        if(!found)return false;
+      }
+    }
+    return true;
+  }
+  function groupPlacementOK(d,offset){
+    return groupGeometryOK(d.ids,offset,d.startRects)&&groupRoutesOK(d,offset);
+  }
+  function startDrag(e){
+    if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('button,input,select,textarea,[contenteditable]')||linkStep)return;
+    const el=e.currentTarget,id=el.dataset.node;
+    if(!selectedIds.has(id)){
+      selectedIds=new Set([id]);selectedId=id;refreshSelectionUI();
+    }
+    const startRects=allVisibleRects();
+    const ids=[...selectedIds].filter(x=>startRects.has(x));
+    if(!ids.length)return;
+    activeDrag={id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+      startRects,ids,movingSet:new Set(ids),last:{dx:0,dy:0},moved:false};
+    el.setPointerCapture(e.pointerId);
+    el.addEventListener('pointermove',moveDrag);
+    el.addEventListener('pointerup',finishDrag);
+    el.addEventListener('pointercancel',cancelDrag);
+  }
+  function moveDrag(e){
+    const d=activeDrag;if(!d||e.pointerId!==d.pointerId)return;
+    const dx=(e.clientX-d.startX)/(zoom/100),dy=(e.clientY-d.startY)/(zoom/100);
+    if(!d.moved&&Math.hypot(dx,dy)<5)return;
+    d.moved=true;
+    for(const id of d.ids){
+      const el=$('tree').querySelector(`[data-node="${CSS.escape(id)}"]`);
+      el?.classList.add('dragging');el?.setAttribute('aria-grabbed','true');
+    }
+    const safe=chooseGroupSafeMove(d,{dx,dy},d.last);
+    d.last=safe;applyGroupOffset(d,safe);
+  }
+  function dragCleanup(){
+    const d=activeDrag;if(!d)return;
+    d.el.removeEventListener('pointermove',moveDrag);
+    d.el.removeEventListener('pointerup',finishDrag);
+    d.el.removeEventListener('pointercancel',cancelDrag);
+    for(const id of d.ids){
+      const el=$('tree').querySelector(`[data-node="${CSS.escape(id)}"]`);
+      el?.classList.remove('dragging');el?.removeAttribute('aria-grabbed');
+    }
+    if(d.el.hasPointerCapture(d.pointerId))d.el.releasePointerCapture(d.pointerId);
+    activeDrag=null;showGuide(null);showVerticalGuide(null);
+  }
+  function finishDrag(e){
+    const d=activeDrag;if(!d||e.pointerId!==d.pointerId)return;
+    dragCleanup();
+    if(!d.moved)return;
+    let end=d.last;
+    // O grupo recebe uma única validação conjunta das conexões.
+    if(!groupPlacementOK(d,end)){
+      let recovered=null;
+      for(let i=1;i<=24;i++){
+        const t=1-i/24;
+        const pos={dx:end.dx*t,dy:end.dy*t};
+        if(groupPlacementOK(d,pos)){recovered=pos;break;}
+      }
+      if(!recovered){
+        renderCanvas();toast('Movimento limitado: não há rota livre para o grupo');return;
+      }
+      end=recovered;
+      applyGroupOffset(d,end);
+    }
+    if(Math.hypot(end.dx,end.dy)<.5){renderCanvas();return;}
+    snapshot();
+    for(const id of d.ids){
+      const r=d.startRects.get(id);
+      saveVisualPosition(node(id),{x:Math.round(r.x+end.dx),y:Math.round(r.y+end.dy)});
+    }
+    selectedIds=new Set(d.ids);selectedId=d.id;
+    suppressClickId=d.id;save();render();
+    setTimeout(()=>{if(suppressClickId===d.id)suppressClickId=null},0);
+    toast(d.ids.length>1?`${d.ids.length} caixas movimentadas juntas`:'Posição ajustada');
+  }
+  function cancelDrag(e){
+    const d=activeDrag;if(!d||e.pointerId!==d.pointerId)return;
+    dragCleanup();renderCanvas();
+  }
+  function moveWithKeyboard(id,key,step){
+    const el=$('world').querySelector(`[data-node="${CSS.escape(id)}"]`);if(!el)return;
+    if(!selectedIds.has(id))selectNodes([id]);
+    const startRects=allVisibleRects();
+    const ids=[...selectedIds].filter(x=>startRects.has(x));
+    const delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[key];
+    const d={id,ids,startRects,movingSet:new Set(ids)};
+    const safe=chooseGroupSafeMove(d,{dx:delta[0],dy:delta[1]},{dx:0,dy:0});
+    if(Math.hypot(safe.dx,safe.dy)<.5||!groupPlacementOK(d,safe)){
+      toast('Movimento limitado: falta espaço para as conexões');return;
+    }
+    snapshot();
+    for(const member of ids){const r=startRects.get(member);saveVisualPosition(node(member),{x:Math.round(r.x+safe.dx),y:Math.round(r.y+safe.dy)});}
+    selectedId=id;selectedIds=new Set(ids);save();render();
+    $('world').querySelector(`[data-node="${CSS.escape(id)}"]`)?.focus();
+  }
+  function renderSummary(){
+    const t=tab(),f=activeFocus(),focusNode=f?node(f):null;
+    const total=f?getAmount(f):t.roots.reduce((sum,id)=>sum+clamp(node(id)?.amount),0);
+    // Contar apenas deduções do nível em foco, sem duplicar repasses internos.
+    const committed=f?childrenTotal(focusNode)+outgoingTotal(f):t.roots.reduce((sum,id)=>sum+childrenTotal(node(id))+outgoingTotal(id),0);
+    $('summary-scope').textContent=f?'Neste foco':'Esta aba';
+    $('total-title').textContent=f?'Valor da caixa em foco':'Valor inicial';
+    $('summary-focus').hidden=!f;
+    $('summary-focus').textContent=f?`Origem visual: ${focusNode.title} · parte da mesma aba`:'';
+    const free=total-committed,pct=total>0?committed/total*100:0;
+    const singleOrigin=!f&&t.roots.length===1;
+    const totalInput=$('total');
+    totalInput.readOnly=!singleOrigin;
+    totalInput.dataset.originId=singleOrigin?t.roots[0]:'';
+    totalInput.title=f?'Valor calculado desta caixa':t.roots.length>1?'Soma das origens; altere os valores individuais abaixo':singleOrigin?'Clique e digite o novo valor inicial':'Crie uma origem para começar';
+    totalInput.setAttribute('aria-label',singleOrigin?'Valor inicial da origem, editável diretamente':f?'Valor calculado da caixa em foco':'Total das origens');
+    if(document.activeElement!==totalInput) totalInput.value=fmt(total);
+    const originList=$('summary-origin-list');
+    originList.hidden=!!f||t.roots.length<=1;
+    if(!originList.hidden){
+      const activeOrigin=document.activeElement?.matches?.('.origin-money-input')?document.activeElement.dataset.originId:null;
+      if(!activeOrigin){
+        originList.innerHTML=t.roots.map(id=>{
+          const origin=node(id);
+          return `<div class="summary-origin-row"><label for="origin-amount-${escape(id)}" title="${escape(origin?.title||'Origem')}">${escape(origin?.title||'Origem')}</label><input class="origin-money-input" id="origin-amount-${escape(id)}" data-origin-id="${escape(id)}" type="text" inputmode="decimal" maxlength="28" autocomplete="off" spellcheck="false" value="${escape(fmt(origin?.amount))}" aria-label="Valor inicial de ${escape(origin?.title||'Origem')}" /></div>`;
+        }).join('');
+      }
+    }
+    $('committed').textContent=fmt(committed);
+    $('available').textContent=fmt(free);$('available').style.color=free<0?'#ba4141':'#24624c';
+    $('track-fill').style.width=Math.max(0,Math.min(100,pct))+'%';$('track-fill').style.background=free<0?'#b93334':'#202328';
+    $('percent-committed').textContent=`${Math.round(pct)}% distribuído`;
+    $('percent-free').textContent=`${Math.round(100-pct)}% livre`;
+    $('summary-note').textContent=free<0?'Atenção: o valor distribuído é maior que o disponível.':f?'Este resumo mostra apenas a caixa em foco. O valor continua pertencendo à distribuição principal.':'Saldo livre nas origens. Distribuições internas não são descontadas duas vezes.';
+  }
+  // Aceita valores em reais ("R$ 100.000,00"), com vírgula decimal ou apenas números.
+  // Não transforma uma digitação inválida em zero silenciosamente.
+  function parseMoneyText(value){
+    const raw=String(value).trim().replace(/R\$\s*/gi,'').replace(/[\s\u00a0]/g,'');
+    if(!raw||!/^[0-9.,]+$/.test(raw))return null;
+    let normalized;
+    if(raw.includes(',')){
+      if(!/^\d+(?:\.\d{3})*,\d{1,2}$/.test(raw))return null;
+      normalized=raw.replace(/\./g,'').replace(',','.');
+    } else if(raw.includes('.')){
+      if(/^\d{1,3}(?:\.\d{3})+$/.test(raw))normalized=raw.replace(/\./g,'');
+      else if(/^\d+\.\d{1,2}$/.test(raw))normalized=raw;
+      else return null;
+    } else normalized=raw;
+    const n=Number(normalized);
+    return Number.isFinite(n)&&n>=0&&n<=1e12?Math.round((n+Number.EPSILON)*100)/100:null;
+  }
+  function editAmountFocus(input){
+    if(input.readOnly)return;
+    const id=input.dataset.originId,n=node(id);
+    if(!n||!isRoot(n))return;
+    input.dataset.originalAmount=String(clamp(n.amount));
+    input.value=centsDisplay(String(Math.round(clamp(n.amount)*100)),true);
+    input.select();
+  }
+  function editAmountBlur(input){
+    if(input.readOnly)return;
+    const id=input.dataset.originId,n=node(id);
+    if(!n||!isRoot(n))return;
+    const cancelled=input.dataset.cancelled==='1';
+    delete input.dataset.cancelled;
+    const value=cancelled?clamp(n.amount):parseMoneyText(input.value);
+    if(value===null){input.value=fmt(n.amount);toast('Valor inválido. Use, por exemplo, 100000,00.');return}
+    input.value=fmt(value);
+    if(Math.abs(n.amount-value)>=.005){snapshot();n.amount=value;save();render();toast('Valor inicial atualizado')}
+  }
+  function editAmountKeydown(e){
+    if(e.key==='Enter'){e.preventDefault();e.target.blur()}
+    else if(e.key==='Escape'){e.preventDefault();e.target.dataset.cancelled='1';e.target.blur()}
+  }
+  const totalField=$('total');
+  totalField.addEventListener('focus',()=>editAmountFocus(totalField));
+  attachCentsMask(totalField,true);
+  totalField.addEventListener('blur',()=>editAmountBlur(totalField));
+  totalField.addEventListener('keydown',editAmountKeydown);
+  const originFields=$('summary-origin-list');
+  originFields.addEventListener('focusin',e=>{if(e.target.matches('.origin-money-input')){editAmountFocus(e.target);attachCentsMask(e.target,true)}});
+  originFields.addEventListener('focusout',e=>{if(e.target.matches('.origin-money-input'))editAmountBlur(e.target)});
+  originFields.addEventListener('keydown',e=>{if(e.target.matches('.origin-money-input'))editAmountKeydown(e)});
+  function propField(name,value,key,type='text'){
+    return `<div class="field"><label for="edit-${key}">${name}</label><input id="edit-${key}" data-edit="${key}" type="${type}" ${type==='number'?'step="any" min="0"':''} value="${escape(value)}"></div>`;
+  }
+  function renderProperties(){
+    const out=$('properties-content'),n=selectedId?node(selectedId):null;
+    if(selectedIds.size>1){
+      $('prop-subtitle').textContent=`${selectedIds.size} selecionadas`;
+      out.innerHTML=`<div class="properties-empty" style="text-align:left"><strong>${selectedIds.size} caixas selecionadas</strong><p style="margin:10px 0;line-height:1.65">Arraste o símbolo ⋮⋮ de qualquer uma delas para mover todas, mantendo as distâncias e conexões.</p><p style="margin:0;line-height:1.65">Use Ctrl/Shift + clique para adicionar ou retirar caixas. Clique no fundo para desfazer a seleção.</p></div>`;
+      return;
+    }
+    $('prop-subtitle').textContent=n?'Selecionada':'Editor';
+    if(!n){out.innerHTML='<div class="properties-empty"><span class="illus">▧</span>Edite nome, valor e percentual diretamente nas caixas. Selecione uma caixa para ver cálculos e configurações avançadas.</div>';return}
+    const root=isRoot(n),ins=incoming(n.id),outs=outgoing(n.id);
+    const connectionHtml=ins.map(link=>`<div class="connection-item" data-link-item="${escape(link.id)}"><div class="conn-title">⇢ De: ${escape(node(link.from)?.title||'Origem não encontrada')}</div>
+      <div class="connection-controls"><select data-link-mode="${escape(link.id)}" aria-label="Tipo de interligação"><option value="fixed" ${link.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${link.mode==='percent'?'selected':''}>%</option></select><input type="${link.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" data-link-value="${escape(link.id)}" aria-label="${link.mode==='fixed'?'Valor da conexão em reais':'Percentual da conexão'}" value="${link.mode==='fixed'?centsDisplay(String(Math.round(num(link.amount)*100)),true):num(link.percent)}"><button type="button" data-link-remove="${escape(link.id)}" title="Excluir interligação" aria-label="Excluir interligação">×</button></div>
+      <div class="subhint" style="font-size:10px;color:#89919b;margin-top:6px">Envia ${fmt(linkAmount(link))} para esta caixa</div></div>`).join('');
+    out.innerHTML=`
+      ${propField('Título',n.title,'title')}
+      <div class="field"><label for="edit-${root||n.mode==='fixed'?'amount':'percent'}">Valor da caixa</label><div class="calc-combined">
+        <input id="edit-${root||n.mode==='fixed'?'amount':'percent'}" data-edit="${root||n.mode==='fixed'?'amount':'percent'}" type="${root||n.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" value="${escape(root||n.mode==='fixed'?centsDisplay(String(Math.round(num(n.amount)*100)),true):n.percent)}" />
+        ${root?'<span class="fixed-unit">R$</span>':`<select id="edit-mode" data-edit="mode" aria-label="Unidade do valor"><option value="fixed" ${n.mode==='fixed'?'selected':''}>R$</option><option value="percent" ${n.mode==='percent'?'selected':''}>%</option></select>`}
+      </div></div>
+      ${!root&&n.mode==='percent'?`<div class="field"><label for="edit-base">Calculado sobre</label><select id="edit-base" data-edit="base"><option value="parent" ${n.base==='parent'?'selected':''}>Caixa de origem (${escape(node(n.parentId)?.title||'')})</option><option value="root" ${n.base==='root'?'selected':''}>Valor inicial (${escape(node(rootFor(n))?.title||'')})</option></select></div>`:''}
+      <div class="field property-colors"><label>Cor</label><div class="colors">${COLORS.map(c=>`<button type="button" class="color ${c===n.color?'active':''}" data-color="${c}" style="background:${c}" title="Escolher cor" aria-label="Escolher cor ${c}"></button>`).join('')}</div></div>
+      <div class="property-values" aria-label="Valores da caixa">
+        <div class="pv"><span>Recebido</span><strong>${fmt(getAmount(n.id))}</strong></div>
+        <div class="pv"><span>Distribuído</span><strong>${fmt(childrenTotal(n)+outgoingTotal(n.id))}</strong></div>
+        <div class="pv"><span>Disponível</span><strong style="color:${getFree(n)<0?'#b93334':'#24624c'}">${fmt(getFree(n))}</strong></div>
+      </div>
+      ${ins.length?`<div class="field"><label>Entradas de outras caixas</label><div class="connection-list">${connectionHtml}</div></div>`:''}
+      ${outs.length?`<div class="field"><label>Conexões de saída</label>${outs.map(l=>`<div class="subhint" style="margin:7px 0;font-size:11px;color:#697485">⇢ ${escape(node(l.to)?.title||'Caixa')} · ${fmt(linkAmount(l))}</div>`).join('')}</div>`:''}
+      ${visualPosition(n)?`<div class="field"><button type="button" class="btn small" id="reset-position" title="Retornar ao recuo vertical padrão">↳ Voltar ao alinhamento automático</button></div>`: ''}
+      <div class="row-actions"><button type="button" class="btn small" id="prop-add">↓ Distribuir +</button><button type="button" class="danger" id="prop-remove">${root?'Apagar origem':'Excluir caixa'}</button></div>`;
+    out.querySelectorAll('[data-edit="amount"]').forEach(input=>attachCentsMask(input,true));
+    out.querySelectorAll('[data-edit]').forEach(input=>{
+      let old=null;
+      input.addEventListener('focus',()=>{old=JSON.stringify(state)});
+      input.addEventListener('input',()=>{
+        if(input.tagName==='SELECT')return;
+        const key=input.dataset.edit;n[key]=key==='title'?input.value:key==='amount'?Math.round((parseMoneyText(input.value)||0)*100)/100:clamp(input.value);
+        save();renderCanvas();renderSummary();
+      });
+      input.addEventListener('change',()=>{
+        const key=input.dataset.edit;
+        if(input.tagName==='SELECT'){snapshot();n[key]=input.value;save();render();return}
+        if(old&&old!==JSON.stringify(state)){history.push(old);if(history.length>65)history.shift();future=[];updateUndo()}
+        renderProperties();
+      });
+    });
+    out.querySelectorAll('[data-color]').forEach(button=>button.onclick=()=>{snapshot();n.color=button.dataset.color;save();renderCanvas();renderProperties()});
+    out.querySelectorAll('[data-link-mode]').forEach(select=>select.onchange=()=>{
+      const link=tab().links.find(l=>l.id===select.dataset.linkMode);if(!link)return;
+      snapshot();link.mode=select.value;save();render();
+    });
+    out.querySelectorAll('[data-link-value]').forEach(input=>{
+      const link=tab().links.find(l=>l.id===input.dataset.linkValue);
+      if(link?.mode==='fixed')attachCentsMask(input,true);
+      let old=null;
+      input.addEventListener('focus',()=>{old=JSON.stringify(state)});
+      input.addEventListener('input',()=>{
+        const link=tab().links.find(l=>l.id===input.dataset.linkValue);if(!link)return;
+        link[link.mode==='fixed'?'amount':'percent']=link.mode==='fixed'?Math.round((parseMoneyText(input.value)||0)*100)/100:clamp(input.value);
+        save();renderCanvas();renderSummary();
+      });
+      input.addEventListener('change',()=>{
+        if(old&&old!==JSON.stringify(state)){history.push(old);if(history.length>65)history.shift();future=[];updateUndo()}
+        renderProperties();
+      });
+    });
+    out.querySelectorAll('[data-link-remove]').forEach(button=>button.onclick=()=>{
+      snapshot();tab().links=tab().links.filter(l=>l.id!==button.dataset.linkRemove);
+      save();render();toast('Interligação removida');
+    });
+    if($('reset-position'))$('reset-position').onclick=()=>{snapshot();clearVisualPosition(n);save();render();toast('Alinhamento automático restaurado')};
+    $('prop-add').onclick=()=>{cancelLink();addDistribution(n.id)};
+    $('prop-remove').onclick=()=>removeNode(n.id);
+  }
+  function updateToolbar(){
+    $('add-origin').disabled=false;
+    $('link-box').disabled=!Object.keys(tab().nodes).length;
+    $('link-box').classList.toggle('linking',!!linkStep);
+    $('link-box').textContent=linkStep?'✕ Cancelar ligação':'⇄ Interligar';
+    const selectionNote=$('multi-selection-info');
+    selectionNote.textContent=selectedIds.size>1?`${selectedIds.size} selecionados · arraste para mover`:'Ctrl/Shift + clique';
+    $('zoom-label').textContent=zoom+'%';updateUndo();
+  }
+  function render(){renderTabs();renderCanvas();renderSummary();renderProperties();updateToolbar()}
+  function focusCardTitle(id){
+    const el=$('tree').querySelector(`[data-node="${CSS.escape(id)}"] .node-inline-title`);
+    if(el){el.focus();el.select()}
+  }
+  function addOrigin(){
+    snapshot();const t=tab(),id=uid();
+    t.nodes[id]={id,title:`Nova origem ${t.roots.length+1}`,parentId:null,mode:'fixed',amount:0,percent:0,base:'parent',color:COLORS[0],collapsed:false,children:[]};
+    t.roots.push(id);if(!t.rootId)t.rootId=id;selectedId=id;selectedIds=new Set([id]);cancelLink();
+    if(activeFocus()){tab().focusId=null;toast('Nova origem criada na visualização completa')}
+    save();render();focusCardTitle(id);toast('Nova origem criada · você pode criar quantas quiser');
+  }
+  function addDistribution(parentId){
+    const parent=node(parentId);if(!parent)return;
+    snapshot();const id=uid();
+    tab().nodes[id]={id,title:'Nova distribuição',parentId,mode:'percent',amount:0,percent:0,base:'parent',color:COLORS[1],collapsed:false,children:[]};
+    parent.children.push(id);parent.collapsed=false;selectedId=id;selectedIds=new Set([id]);save();render();focusCardTitle(id);toast('Distribuição criada');
+  }
+  function reachable(start,target,visited=new Set()){
+    if(start===target)return true;
+    if(visited.has(start))return false;visited.add(start);
+    const n=node(start);if(!n)return false;
+    const children=[...n.children,...outgoing(start).map(l=>l.to)];
+    return children.some(id=>reachable(id,target,visited));
+  }
+  function addLink(from,to){
+    const src=node(from),dst=node(to);
+    if(!src||!dst)return;
+    if(isRoot(dst)){toast('Escolha uma distribuição como destino, não uma origem');return}
+    if(dst.parentId===from){toast('Essas caixas já estão ligadas pela distribuição principal');return}
+    if(tab().links.some(l=>l.from===from&&l.to===to)){toast('Essa ligação já existe');return}
+    if(reachable(to,from)){toast('Essa ligação criaria um ciclo entre as caixas');return}
+    snapshot();tab().links.push({id:uid(),from,to,mode:'fixed',amount:0,percent:0});
+    selectedId=to;selectedIds=new Set([to]);cancelLink();save();render();toast('Interligação criada · defina o valor no painel lateral');
+    const input=$('properties-content').querySelector('[data-link-value]');input?.focus();input?.select();
+  }
+  function removeNode(id){
+    const n=node(id);if(!n)return;
+    if(n.children.length&&!confirm(`Excluir "${n.title}" e todas as distribuições abaixo dela?`))return;
+    snapshot();const toDelete=new Set();
+    function descend(x){toDelete.add(x);(node(x)?.children||[]).forEach(descend)}
+    descend(id);tab().links=tab().links.filter(l=>!toDelete.has(l.from)&&!toDelete.has(l.to));
+    if(n.parentId){const parent=node(n.parentId);parent.children=parent.children.filter(x=>x!==id);selectedId=parent.id}
+    else {tab().roots=tab().roots.filter(x=>x!==id);tab().rootId=tab().roots[0]||null;selectedId=tab().roots[0]||null}
+    for(const x of toDelete){delete tab().nodes[x];selectedIds.delete(x)}selectedIds=new Set(selectedId?[selectedId]:[]);if(toDelete.has(tab().focusId))tab().focusId=null;cancelLink();
+    save();render();toast('Caixa removida');
+  }
+  $('add-origin').onclick=addOrigin;
+  $('link-box').onclick=()=>{
+    if(linkStep){cancelLink();render();return}
+    linkStep=1;linkingFrom=null;render();
+  };
+  $('focus-back').onclick=focusBack;
+  $('focus-all').onclick=focusAll;
+  $('undo').onclick=()=>restore('undo');$('redo').onclick=()=>restore('redo');
+  $('zoom-out').onclick=()=>{zoom=Math.max(60,zoom-10);renderCanvas();updateToolbar()};
+  $('zoom-in').onclick=()=>{zoom=Math.min(140,zoom+10);renderCanvas();updateToolbar()};
+  $('reset-btn').onclick=()=>{
+    if(!confirm('Reiniciar demonstração e apagar as alterações salvas neste navegador?'))return;
+    snapshot();state=demo();selectedId=null;selectedIds.clear();suppressClickId=null;cancelLink();save();render();toast('Demonstração reiniciada');
+  };
+  $('canvas').addEventListener('click',e=>{
+    if(linkStep||e.target.closest('.node,.branch-toggle,button,input,select'))return;
+    if(selectedIds.size)selectNodes([]);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&linkStep){cancelLink();render();return}
+    if(e.key==='Escape'&&selectedIds.size&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select'))){selectNodes([]);return}
+    const editing=e.target instanceof HTMLElement&&(e.target.closest('input,textarea,select')||e.target.isContentEditable);
+    if((e.ctrlKey||e.metaKey)&&!editing){
+      if(e.key.toLowerCase()==='z'){e.preventDefault();restore('undo')}
+      if(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();restore('redo')}
+    }
+  });
+  window.addEventListener('resize',()=>requestAnimationFrame(()=>{applyManualPositions();drawLines()}));
+
+  // Backup e restauração locais, sem servidor nem conta online.
+  $('backup-save').onclick=()=>{
+    const payload={format:'fluxo-offline',version:1,exportedAt:new Date().toISOString(),state};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='Fluxo_backup_'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
+    toast('Backup salvo no computador.');
+  };
+  $('backup-load').onclick=()=>$('backup-input').click();
+  $('backup-input').onchange=async(event)=>{
+    const input=event.currentTarget,file=input.files?.[0];
+    if(!file)return;
+    try{
+      const json=JSON.parse(await file.text());
+      const candidate=json?.state||json;
+      if(!candidate||!Array.isArray(candidate.tabs)||!candidate.tabs.length||
+        !candidate.tabs.every(t=>t&&typeof t.nodes==='object'&&t.nodes!==null&&
+        (Array.isArray(t.roots)||typeof t.rootId==='string')&&Array.isArray(t.links)))
+        throw Error('O arquivo não contém um fluxograma válido.');
+      if(!confirm('Restaurar o backup? Os dados atuais serão substituídos. Salve um backup antes de continuar.'))return;
+      snapshot();
+      state=candidate;
+      for(const t of state.tabs){
+        if(!Array.isArray(t.roots))t.roots=t.rootId?[t.rootId]:[];
+        t.roots=t.roots.filter(id=>t.nodes[id]&&!t.nodes[id].parentId);
+        t.links ||= [];
+      }
+      if(!state.tabs.some(t=>t.id===state.activeTab))state.activeTab=state.tabs[0].id;
+      selectedId=null;selectedIds.clear();cancelLink();
+      save();render();toast('Backup restaurado.');
+    }catch(error){toast('Não foi possível restaurar: '+error.message)}
+    finally{input.value=''}
+  };
+
+  save();selectedId=tab().roots[0]||null;selectedIds=new Set(selectedId?[selectedId]:[]);render();
+})();
+
+</script>
+
+<script>
+(()=>{
+ let prompt=null;const button=document.getElementById('install-app');
+ if(!button)return;
+ const installed=()=>window.matchMedia('(display-mode: standalone)').matches;
+ if(installed())button.hidden=true;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;button.hidden=false;});
+ window.addEventListener('appinstalled',()=>{prompt=null;button.hidden=true;});
+ button.addEventListener('click',async()=>{
+   if(installed()){button.hidden=true;return;}
+   if(prompt){const p=prompt;prompt=null;p.prompt();try{await p.userChoice}catch{};return;}
+   window.alert('No Chrome, use o ícone Instalar aplicativo na barra de endereços ou Menu (⋮) → Transmitir, salvar e compartilhar → Instalar página como app.');
+ });
+ if('serviceWorker' in navigator){window.addEventListener('load',()=>{
+   navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(console.warn);
+ });}
+})();
+</script>
+</body>
+</html>
