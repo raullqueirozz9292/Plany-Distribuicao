@@ -398,8 +398,10 @@
 /* Botões de ramificação: somente hover e foco de teclado. */
 .branch-toggle .toggle-glyph{opacity:0!important;transform:scale(.86)!important;box-shadow:none!important}
 .branch-toggle:hover .toggle-glyph,.branch-toggle:focus-visible .toggle-glyph{opacity:1!important;transform:scale(1)!important}
+/* Apenas EXPANDIR aparece ao passar o mouse sobre o card, como o botao X. */
+.branch-toggle.is-collapsed.card-hovered .toggle-glyph{opacity:1!important;transform:scale(1)!important}
 /* Após clicar, não deixar o +/− aceso enquanto o ponteiro continua no lugar. */
-.branch-toggle.hover-suppressed .toggle-glyph{opacity:0!important;transform:scale(.86)!important}
+.branch-toggle.hover-suppressed .toggle-glyph,.branch-toggle.is-collapsed.card-hovered.hover-suppressed .toggle-glyph{opacity:0!important;transform:scale(.86)!important}
 @media(hover:none){.branch-toggle .toggle-glyph,.branch-toggle.hover-suppressed .toggle-glyph{opacity:1!important;transform:scale(1)!important}}
 .brand-mark{padding:0;background:transparent;border-radius:0}.brand-mark img{width:36px;height:36px;object-fit:contain;display:block}
 </style>
@@ -1119,6 +1121,33 @@
     }
     return best;
   }
+  // Centralizar SOMENTE o segmento intermediario de uma quebra H-V-H ou V-H-V.
+  // Manter intocadas as portas e as duas extremidades escolhidas pelo roteador.
+  // Se a centralizacao nao for segura, preservar a rota anterior.
+  function centerTwoBendPath(points,edge,rects,fromSide,toSide){
+    if(points.length!==4||!noAxisReversal(points))return points;
+    const [a,b,c,d]=points;
+    const hvh=close(a.y,b.y)&&close(b.x,c.x)&&close(c.y,d.y);
+    const vhv=close(a.x,b.x)&&close(b.y,c.y)&&close(c.x,d.x);
+    if(!hvh&&!vhv)return points;
+    const middle=hvh?(a.x+d.x)/2:(a.y+d.y)/2;
+    if(close(middle,hvh?b.x:b.y))return points;
+    const centered=hvh
+      ?[a,xy(middle,a.y),xy(middle,d.y),d]
+      :[a,xy(a.x,middle),xy(d.x,middle),d];
+    if(!noMicroBends(centered)||
+       !outwardOK(centered[0],centered[1],fromSide)||
+       !validArrowApproach(centered,toSide))return points;
+    const src=rects.get(edge.from),dst=rects.get(edge.to);
+    if(!src||!dst)return points;
+    const others=new Map([...rects].filter(([id])=>id!==edge.from&&id!==edge.to));
+    if(!safePolyline(centered,expanded(rects,0))||
+       !safePolyline(centered,expanded(others,ROUTE_GAP)))return points;
+    // O segmento transversal fica fora da margem dos dois proprios cards.
+    const ownMargins=expanded(new Map([[edge.from,src],[edge.to,dst]]),ROUTE_GAP);
+    if(!segSafe(centered[1],centered[2],ownMargins))return points;
+    return centered;
+  }
   function edgeList(rects){
     const edges=[];
     rects.forEach((r,id)=>{
@@ -1329,7 +1358,7 @@
       // Compartilhar até a primeira derivação, mesmo sem vértices iguais.
       // Bifurcação central na horizontal ou na vertical quando um dos
       // destinos está alinhado à origem e o tronco é um único segmento.
-      const straight=group.find(g=>g.pts.length===2&&g.length>=65);
+      const straight=group.find(g=>g.pts.length===2&&g.length>=2*END_PORT_LENGTH);
       if(straight&&group.length>=2){
         const [a,b]=straight.pts;
         const horizontal=close(a.y,b.y),vertical=close(a.x,b.x);
@@ -1347,12 +1376,17 @@
             });
             const corner=horizontal?xy(mid.x,end.y):xy(end.x,mid.y);
             let arm=simplifyPath([mid,corner,end]);
-            if(!safePolyline(arm,obstacles)||!noMicroBends(arm)){
+            // O novo ramo deve manter a mesma face de ENTRADA e a haste
+            // minima da seta definida no roteamento original.
+            const arrivalSide=connectionPorts.get(other.edge.key)?.toSide;
+            const validArm=path=>path.length>=2&&safePolyline(path,obstacles)&&
+              noMicroBends(path)&&(!arrivalSide||validArrowApproach(path,arrivalSide));
+            if(!validArm(arm)){
               const leg=findRoute(mid,pre,obstacles);
               if(!leg){valid=false;break}
               arm=simplifyPath([...leg,end]);
             }
-            if(arm.length<2||!safePolyline(arm,obstacles)||!noMicroBends(arm)){valid=false;break}
+            if(!validArm(arm)){valid=false;break}
             arms.set(other.edge.key,arm);
           }
           if(valid){
@@ -1401,7 +1435,7 @@
     for(const edge of edges.filter(e=>e.kind==='related')){
       const chosen=chooseDistributionRoute(edge,rects,true);
       if(!chosen){routingDiagnostics.push('Sem rota válida sem misturar entrada e saída: '+edge.from+' → '+edge.to);continue}
-      routeById.set(edge.key,chosen.path);
+      routeById.set(edge.key,centerTwoBendPath(chosen.path,edge,rects,chosen.fromSide,chosen.toSide));
       reserveDirection(edge.from,chosen.fromSide,chosen.fi,'out');
       reserveDirection(edge.to,chosen.toSide,chosen.ti,'in');
       reservePort(edge.from,chosen.fromSide,chosen.f);
@@ -1414,7 +1448,7 @@
     for(const edge of edges.filter(e=>e.kind==='interlink')){
       const chosen=chooseShortestRoute(edge,rects,true,true);
       if(!chosen){routingDiagnostics.push('Sem interligação válida sem misturar entrada e saída: '+edge.from+' → '+edge.to);continue}
-      routeById.set(edge.key,chosen.path);
+      routeById.set(edge.key,centerTwoBendPath(chosen.path,edge,rects,chosen.fromSide,chosen.toSide));
       reserveDirection(edge.from,chosen.fromSide,chosen.fi,'out');
       reserveDirection(edge.to,chosen.toSide,chosen.ti,'in');
       reservePort(edge.from,chosen.fromSide,chosen.f);
@@ -1471,12 +1505,21 @@
   const BRANCH_GLYPH_GAP=3; // distância VISUAL da borda, para todos os lados.
   const BRANCH_TOGGLE_DISTANCE=BRANCH_GLYPH_SIZE/2+BRANCH_GLYPH_GAP;
   let branchHoverSuppression=null;
+  let branchHoveredCardId=null;
   // A nova versão do botão substitui o elemento após recolher. O clique
   // não deve deixar um "+"/"−" aceso nem bloquear o hover seguinte.
   // Limpar a supressão assim que o ponteiro deixar a área de 36×36 px.
   document.addEventListener('pointermove',event=>{
-    if(!branchHoverSuppression)return;
     const holder=$('branch-controls');
+    const currentCard=event.target.closest?.('.node')?.dataset.node||null;
+    if(currentCard!==branchHoveredCardId){
+      branchHoveredCardId=currentCard;
+      for(const btn of holder.children){
+        if(btn.classList.contains('is-collapsed'))
+          btn.classList.toggle('card-hovered',!!currentCard&&btn.dataset.collapse===currentCard);
+      }
+    }
+    if(!branchHoverSuppression)return;
     const btn=[...holder.children].find(el=>
       el.dataset.collapse+'|'+el.dataset.outputPort===branchHoverSuppression);
     if(!btn){branchHoverSuppression=null;return}
@@ -1583,6 +1626,7 @@
         const button=document.createElement('button');
         button.type='button';
         button.className='branch-toggle'+(fullyClosed?' is-collapsed':'')+
+          (fullyClosed&&branchHoveredCardId===id?' card-hovered':'')+
           (branchHoverSuppression===controlKey?' hover-suppressed':'');
         button.dataset.collapse=id;
         button.dataset.outputPort=portKey;
