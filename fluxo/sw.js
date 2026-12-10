@@ -1,5 +1,5 @@
 // Fluxo — PWA, atualizado em 2026-12-09.
-const CACHE='fluxo-github-20261210-v4';
+const CACHE='fluxo-github-20261210-v5';
 const BASE=new URL('./',self.registration.scope);
 const CORE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-32.png','./favicon.ico'].map(s=>new URL(s,BASE).href);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
