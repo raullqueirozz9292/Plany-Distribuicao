@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Fluxo — Editor visual</title>
-<meta name="fluxo-build" content="2026-12-10-restaurado-da-versao-mais-recente" />
+<meta name="fluxo-build" content="2026-12-10-bifurcacoes-compartilhadas-v8" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Fluxo" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -1358,43 +1358,100 @@
       // Compartilhar até a primeira derivação, mesmo sem vértices iguais.
       // Bifurcação central na horizontal ou na vertical quando um dos
       // destinos está alinhado à origem e o tronco é um único segmento.
-      const straight=group.find(g=>g.pts.length===2&&g.length>=2*END_PORT_LENGTH);
-      if(straight&&group.length>=2){
+      // Há um destino em linha reta? Essa ligação é a referência geométrica
+      // SOMENTE para as conexões que já partem da mesma porta e direção.
+      // Outros pontos de saída continuam independentes.
+      const straight=group.find(g=>g.pts.length===2);
+      if(straight){
         const [a,b]=straight.pts;
         const horizontal=close(a.y,b.y),vertical=close(a.x,b.x);
         const mid=xy((a.x+b.x)/2,(a.y+b.y)/2);
-        if(horizontal||vertical){
-          const arms=new Map([[straight.edge.key,[mid,b]]]);
-          let valid=true;
-          for(const other of group){
-            if(other===straight)continue;
-            const end=other.pts.at(-1),pre=other.pts.at(-2);
-            if(horizontal?Math.abs(end.y-mid.y)<12:Math.abs(end.x-mid.x)<12){valid=false;break}
-            const obstacles=expanded(rects,ROUTE_GAP).filter(box=>{
-              const source=rects.get(straight.edge.from),dest=rects.get(other.edge.to);
-              return ![source,dest].some(r=>r&&close(box.left,r.left-ROUTE_GAP)&&close(box.top,r.top-ROUTE_GAP));
-            });
-            const corner=horizontal?xy(mid.x,end.y):xy(end.x,mid.y);
-            let arm=simplifyPath([mid,corner,end]);
-            // O novo ramo deve manter a mesma face de ENTRADA e a haste
-            // minima da seta definida no roteamento original.
-            const arrivalSide=connectionPorts.get(other.edge.key)?.toSide;
-            const validArm=path=>path.length>=2&&safePolyline(path,obstacles)&&
-              noMicroBends(path)&&(!arrivalSide||validArrowApproach(path,arrivalSide));
-            if(!validArm(arm)){
-              const leg=findRoute(mid,pre,obstacles);
-              if(!leg){valid=false;break}
-              arm=simplifyPath([...leg,end]);
+        const fullProtected=expanded(rects,ROUTE_GAP);
+        const fullReal=expanded(rects,0);
+        // Um meio com menos de 15px de haste para a seta não é viável.
+        // Não substituir a posição matemática por um ponto arbitrário.
+        if(!horizontal&&!vertical||straight.length<2*END_PORT_LENGTH)continue;
+        const nextArms=new Map([[straight.edge.key,[mid,b]]]);
+        const nextPorts=new Map();
+        let valid=true;
+        for(const other of group){
+          if(other===straight)continue;
+          const dest=rects.get(other.edge.to);
+          const original=connectionPorts.get(other.edge.key);
+          if(!dest||!original){valid=false;break}
+          const foreignRects=new Map([...rects].filter(([id])=>id!==other.edge.from&&id!==other.edge.to));
+          const foreignProtected=expanded(foreignRects,ROUTE_GAP);
+          const originalLength=lengthOf(other.pts);
+          const options=[{side:original.toSide,index:original.ti}];
+          for(const side of ['left','right','top','bottom'])
+            for(const index of portIndices(side))
+              if(side!==original.toSide||index!==original.ti)options.push({side,index});
+          let picked=null;
+          for(const option of options){
+            // A porta nova nunca pode coincidir com uma saída já reservada.
+            if(option.side!==original.toSide||option.index!==original.ti){
+              if(oppositeDirectionUsed(other.edge.to,option.side,option.index,'in'))continue;
+              if(edges.some(candidate=>candidate.key!==other.edge.key&&
+                 candidate.to===other.edge.to&&
+                 connectionPorts.get(candidate.key)?.toSide===option.side&&
+                 connectionPorts.get(candidate.key)?.ti===option.index))continue;
             }
-            if(!validArm(arm)){valid=false;break}
-            arms.set(other.edge.key,arm);
+            const endPort=sidePort(dest,option.side,fixedFraction(dest,option.side,option.index),PORT_LENGTH);
+            const outside=endPort.outside;
+            const coreCandidates=[
+              [mid,outside],
+              [mid,xy(mid.x,outside.y),outside],
+              [mid,xy(outside.x,mid.y),outside]
+            ];
+            const assess=core=>{
+              const route=simplifyPath([...core,endPort.edge]);
+              if(route.length<2||!safePolyline(core,fullProtected)||
+                 !safePolyline(route,fullReal)||!safePolyline(route,foreignProtected)||
+                 !noMicroBends(route)||!validArrowApproach(route,option.side)||
+                 !noAxisReversal(route))return null;
+              const total=lengthOf([a,mid])+lengthOf(route);
+              // Evitar desvios absurdos para forçar uma distribuição.
+              if(total>originalLength*1.5+65)return null;
+              return route;
+            };
+            let best=null;
+            for(const core of coreCandidates){
+              const candidate=assess(core);
+              if(candidate&&(!best||comparePaths(candidate,best)<0))best=candidate;
+            }
+            if(!best){
+              const route=findRoute(mid,outside,fullProtected);
+              if(route)best=assess(route);
+            }
+            if(best){
+              const choice={path:best,side:option.side,index:option.index};
+              if(option.side===original.toSide&&option.index===original.ti){
+                picked=choice;break; // preservar a porta original quando viável
+              }
+              if(!picked||comparePaths(choice.path,picked.path)<0)picked=choice;
+            }
           }
-          if(valid){
-            sharedTrunks.push({from:straight.edge.from,points:[a,mid],edges:group.map(g=>g.edge.key)});
-            for(const [key,points] of arms)sharedArms.set(key,points);
-            continue;
+          if(!picked){valid=false;break}
+          nextArms.set(other.edge.key,picked.path);
+          nextPorts.set(other.edge.key,picked);
+        }
+        if(valid){
+          // Efetivar em conjunto: nenhuma linha é repartida parcialmente.
+          sharedTrunks.push({from:straight.edge.from,points:[a,mid],edges:group.map(g=>g.edge.key)});
+          for(const [key,points] of nextArms){
+            sharedArms.set(key,points);
+            // Manter a rota interna consistente com a linha que será desenhada.
+            routeById.set(key,simplifyPath([a,mid,...points]));
+          }
+          for(const [key,entry] of nextPorts){
+            const old=connectionPorts.get(key);
+            if(entry.side!==old.toSide||entry.index!==old.ti)
+              connectionPorts.set(key,{...old,toSide:entry.side,ti:entry.index});
           }
         }
+        // Se a geometria impedir a bifurcação no ponto médio, manter
+        // as linhas válidas originais. NUNCA usar o menor segmento como plano B.
+        continue;
       }
       const common=Math.min(...group.map(g=>g.length));
       if(common<10)continue;
