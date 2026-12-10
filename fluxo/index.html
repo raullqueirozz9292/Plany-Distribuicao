@@ -1287,78 +1287,108 @@
   // Só reúne trajetos que, calculados individualmente, já usariam a mesma saída.
   const sharedTrunks=[];
   const sharedArms=new Map();
+  // Roteamento de uma mesma origem como árvore: uma só saída compartilhada,
+  // um único ponto central no trecho principal e hastes ortogonais comuns.
+  // Não agrupar rotas diferentes a posteriori com junções arbitrárias.
   function collectSharedTrunks(edges,rects){
     sharedTrunks.length=0;sharedArms.clear();
-    const groups=new Map();
+    const byParent=new Map();
     for(const edge of edges){
       if(edge.kind!=='related')continue;
       const pts=routeById.get(edge.key);
       if(!pts||pts.length<2)continue;
-      const p=pts[0],q=pts[1];
-      const vertical=close(p.x,q.x),horizontal=close(p.y,q.y);
-      if(!vertical&&!horizontal)continue;
-      const direction=vertical?(q.y>p.y?'D':'U'):(q.x>p.x?'R':'L');
-      const key=edge.from+'|'+p.x.toFixed(2)+'|'+p.y.toFixed(2)+'|'+direction;
-      if(!groups.has(key))groups.set(key,[]);
-      groups.get(key).push({edge,pts,length:Math.abs(q.x-p.x)+Math.abs(q.y-p.y),vertical});
+      if(!byParent.has(edge.from))byParent.set(edge.from,[]);
+      byParent.get(edge.from).push({edge,pts});
     }
-    for(const group of groups.values()){
-      if(group.length<2)continue;
-      // Um mesmo segmento pode terminar em Y diferentes para cada filho.
-      // Compartilhar até a primeira derivação, mesmo sem vértices iguais.
-      // Bifurcação central na horizontal ou na vertical quando um dos
-      // destinos está alinhado à origem e o tronco é um único segmento.
-      const straight=group.find(g=>g.pts.length===2&&g.length>=65);
-      if(straight&&group.length>=2){
-        const [a,b]=straight.pts;
-        const horizontal=close(a.y,b.y),vertical=close(a.x,b.x);
-        const mid=xy((a.x+b.x)/2,(a.y+b.y)/2);
-        if(horizontal||vertical){
-          const arms=new Map([[straight.edge.key,[mid,b]]]);
-          let valid=true;
-          for(const other of group){
-            if(other===straight)continue;
-            const end=other.pts.at(-1),pre=other.pts.at(-2);
-            if(horizontal?Math.abs(end.y-mid.y)<12:Math.abs(end.x-mid.x)<12){valid=false;break}
-            const obstacles=expanded(rects,ROUTE_GAP).filter(box=>{
-              const source=rects.get(straight.edge.from),dest=rects.get(other.edge.to);
-              return ![source,dest].some(r=>r&&close(box.left,r.left-ROUTE_GAP)&&close(box.top,r.top-ROUTE_GAP));
-            });
-            const corner=horizontal?xy(mid.x,end.y):xy(end.x,mid.y);
-            let arm=simplifyPath([mid,corner,end]);
-            if(!safePolyline(arm,obstacles)||!noMicroBends(arm)){
-              const leg=findRoute(mid,pre,obstacles);
-              if(!leg){valid=false;break}
-              arm=simplifyPath([...leg,end]);
+    const real=expanded(rects,0);
+    function armFromJunction(from,entry,mid,horizontal,source,start){
+      const dest=rects.get(entry.edge.to);
+      if(!dest)return null;
+      const blocked=expanded(new Map([...rects].filter(([id])=>id!==from&&id!==entry.edge.to)),ROUTE_GAP);
+      const usual=portChoice(source,dest).to;
+      const previous=connectionPorts.get(entry.edge.key)?.toSide;
+      const directional=horizontal
+        ?(dest.left>=mid.x?'left':dest.right<=mid.x?'right':dest.midY>=mid.y?'top':'bottom')
+        :(dest.top>=mid.y?'top':dest.bottom<=mid.y?'bottom':dest.midX>=mid.x?'left':'right');
+      const sides=['left','right','top','bottom'].sort((x,y)=>{
+        const rank=s=>(s===directional?0:2)+(s===usual?0:4)+(s===previous?0:1);
+        return rank(x)-rank(y);
+      });
+      let best=null;
+      const bySide=new Map();
+      function consider(points,side){
+        const path=simplifyPath(points);
+        if(path.length<2||!validArrowApproach(path,side))return;
+        const combined=simplifyPath([start,...path]);
+        if(!noMicroBends(combined)||!safePolyline(path,real)||!safePolyline(path,blocked))return;
+        const score=lengthOf(path)+(path.length-2)*.03;
+        const candidate={score,path,side};
+        if(!best||score<best.score)best=candidate;
+        if(!bySide.has(side)||score<bySide.get(side).score)bySide.set(side,candidate);
+      }
+      for(const side of sides){
+        const indices=portIndices(side).sort((i,j)=>{
+          const a=sidePort(dest,side,fixedFraction(dest,side,i)).edge;
+          const b=sidePort(dest,side,fixedFraction(dest,side,j)).edge;
+          return (Math.abs(a.x-mid.x)+Math.abs(a.y-mid.y))-
+                 (Math.abs(b.x-mid.x)+Math.abs(b.y-mid.y));
+        });
+        for(const index of indices){
+          const p=sidePort(dest,side,fixedFraction(dest,side,index),
+            Math.max(PORT_LENGTH,END_PORT_LENGTH));
+          const elbow=horizontal?xy(mid.x,p.outside.y):xy(p.outside.x,mid.y);
+          consider([mid,elbow,p.outside,p.edge],side);
+          if(!bySide.has(side)){
+            const offset=horizontal?p.outside.y-mid.y:p.outside.x-mid.x;
+            const sign=Math.sign(offset)||1;
+            for(const distance of [22,40,64,96]){
+              const stem=horizontal?xy(mid.x,mid.y+distance*sign):xy(mid.x+distance*sign,mid.y);
+              if(!segSafe(mid,stem,real)||!segSafe(mid,stem,blocked))continue;
+              const tail=findRoute(stem,p.outside,blocked);
+              if(tail)consider([mid,...tail,p.edge],side);
             }
-            if(arm.length<2||!safePolyline(arm,obstacles)||!noMicroBends(arm)){valid=false;break}
-            arms.set(other.edge.key,arm);
-          }
-          if(valid){
-            sharedTrunks.push({from:straight.edge.from,points:[a,mid],edges:group.map(g=>g.edge.key)});
-            for(const [key,points] of arms)sharedArms.set(key,points);
-            continue;
           }
         }
       }
-      const common=Math.min(...group.map(g=>g.length));
-      if(common<10)continue;
-      const origin=group[0].pts[0],q=group[0].pts[1];
-      const dx=Math.sign(q.x-origin.x),dy=Math.sign(q.y-origin.y);
-      const end=xy(origin.x+dx*common,origin.y+dy*common);
-      const arms=new Map();
-      let valid=true;
-      for(const g of group){
-        const rest=(g.length<=common+.08?g.pts.slice(2):g.pts.slice(1));
-        const arm=simplifyPath([end,...rest]);
-        // Nunca fazer a própria seta desaparecer ao agrupar uma ligação
-        // que termina exatamente no fim do tronco.
-        if(arm.length<2||!noMicroBends(arm)){valid=false;break}
-        arms.set(g.edge.key,arm);
+      // Manter a porta final escolhida anteriormente sempre que o desvio
+      // continuar razoável. Não permitir mudanças abruptas ao arrastar.
+      const preferred=bySide.get(previous)||bySide.get(usual);
+      if(preferred&&(!best||lengthOf(preferred.path)<=lengthOf(best.path)*1.5+60))
+        return preferred.path;
+      return best?.path||null;
+    }
+    for(const [from,entries] of byParent){
+      if(entries.length<2)continue;
+      const source=rects.get(from);
+      if(!source)continue;
+      let chosen=null;
+      for(const base of entries){
+        const [start,next]=base.pts;
+        const horizontal=close(start.y,next.y),vertical=close(start.x,next.x);
+        const span=Math.abs(next.x-start.x)+Math.abs(next.y-start.y);
+        if((!horizontal&&!vertical)||span<Math.max(52,2*ROUTE_GAP+20))continue;
+        const mid=xy((start.x+next.x)/2,(start.y+next.y)/2);
+        const baseTail=simplifyPath([mid,...base.pts.slice(1)]);
+        if(!noMicroBends(simplifyPath([start,...baseTail])))continue;
+        const arms=new Map([[base.edge.key,baseTail]]);
+        for(const sibling of entries){
+          if(sibling===base)continue;
+          const arm=armFromJunction(from,sibling,mid,horizontal,source,start);
+          if(arm)arms.set(sibling.edge.key,arm);
+        }
+        if(arms.size<2)continue;
+        const straight=base.pts.length===2;
+        const extent=[...arms.values()].reduce((total,p)=>total+lengthOf(p),span/2);
+        const candidate={base,start,mid,arms,coverage:arms.size,extent,straight};
+        if(!chosen||candidate.coverage>chosen.coverage||
+           (candidate.coverage===chosen.coverage&&candidate.straight&&!chosen.straight)||
+           (candidate.coverage===chosen.coverage&&candidate.straight===chosen.straight&&candidate.extent<chosen.extent-.08))
+          chosen=candidate;
+        if(chosen.coverage===entries.length&&chosen.straight)break;
       }
-      if(!valid)continue;
-      sharedTrunks.push({from:group[0].edge.from,points:[origin,end],edges:group.map(g=>g.edge.key)});
-      for(const [key,arm] of arms)sharedArms.set(key,arm);
+      if(!chosen)continue;
+      sharedTrunks.push({from,points:[chosen.start,chosen.mid],edges:[...chosen.arms.keys()]});
+      for(const [key,path] of chosen.arms)sharedArms.set(key,path);
     }
   }
   function planLinks(rects){
