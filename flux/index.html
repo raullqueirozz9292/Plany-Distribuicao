@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Flux - Editor Visual - Protótipo</title>
-<meta name="flux-build" content="2026-12-10-origem-como-distribuicao-v13" />
+<meta name="flux-build" content="2026-12-10-selecao-origem-duplicar-aba-v14" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Flux" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -495,6 +495,7 @@
 <div class="flow-tools-menu" id="flow-tools-menu" hidden role="menu" aria-label="Ferramentas do Flux">
  <button type="button" data-tool="search" role="menuitem">⌕ Localizar caixa</button>
  <button type="button" data-tool="select-all" role="menuitem">□ Selecionar tudo</button>
+ <button type="button" data-tool="duplicate-tab" role="menuitem">▣ Duplicar aba</button>
  <div class="menu-sep"></div>
  <button type="button" data-tool="export" role="menuitem">↓ Exportar backup</button>
  <button type="button" data-tool="import" role="menuitem">↑ Importar backup</button>
@@ -864,7 +865,8 @@
   }
   // Seletor unico no card e no painel lateral: evita comportamentos divergentes.
   function changeNodeMode(n,next){
-    if(!n||!n.parentId||!['fixed','percent','sobra','text'].includes(next))return false;
+    if(!n||!['fixed','percent','sobra','text'].includes(next))return false;
+    if(isRoot(n)&&!['fixed','text'].includes(next))return false;
     if(n.mode===next)return true;
     if(next==='sobra'&&!sobraAllowed(n.id)){
       toast('Esta origem já possui um card Saldo. É permitido apenas um.');
@@ -894,7 +896,7 @@
         input.addEventListener('keydown',e=>e.stopPropagation());
         input.addEventListener('change',()=>{
           const n=node(input.closest('[data-node]')?.dataset.node);
-          if(!n||isRoot(n)||n.mode===input.value)return;
+          if(!n||n.mode===input.value)return;
           if(!changeNodeMode(n,input.value))input.value=n.mode;
         });
         return;
@@ -945,7 +947,7 @@
     const amount=getAmount(id),free=getFree(n),hasChildren=n.children.length>0,childrenOpen=hasChildren&&n.children.some(child=>!edgeCollapseState(n).includes(child));
     const totalIncoming=incoming(id).length;
     const linkTooltip=totalIncoming?` · Recebe também de ${incoming(id).map(l=>node(l.from)?.title||'outra caixa').join(', ')}`:'';
-    const kind=isRoot(n)?'<span class="node-type">Origem</span>':`<span class="node-inline-type">
+    const kind=isRoot(n)?`<span class="node-inline-type"><span class="node-type">Origem</span><span class="node-unit-wrap"><select class="node-inline-unit mode-${escape(n.mode)}" data-inline="mode" aria-label="Tipo da origem"><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option><option value="text" ${n.mode==='text'?'selected':''}>Texto</option></select></span></span>`:`<span class="node-inline-type">
       ${n.mode==='percent'?`<input type="text" class="node-inline-percent" data-inline="percent" value="${escape(formatCardPercent(n.percent))}" inputmode="decimal" maxlength="16" spellcheck="false" autocomplete="off" title="Editar percentual aqui" aria-label="Percentual de ${escape(n.title)}" />`:''}
       <span class="node-unit-wrap"><select class="node-inline-unit mode-${escape(n.mode)}" data-inline="mode" aria-label="Tipo de cálculo de ${escape(n.title)}" title="Tipo de card">
         <option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option>
@@ -980,13 +982,37 @@
     selectedId=[...selectedIds].at(-1)||null;
     refreshSelectionUI();
   }
-  // Somente cards desenhados na aba e visualizacao atuais.
-  // Ramificacoes recolhidas nao integram a selecao.
+  // Selecionar tudo inclui todos os agrupamentos da aba, e não outras abas.
   function selectAllVisible(){
-    const visible=[...$('tree').querySelectorAll('.node[data-node]')].map(el=>el.dataset.node);
-    if(!visible.length){toast('Nenhuma caixa visível para selecionar.');return}
-    selectNodes(visible);
-    toast(visible.length===1?'1 caixa selecionada':visible.length+' caixas selecionadas');
+    const ids=Object.keys(tab().nodes);
+    if(!ids.length){toast('Nenhuma caixa para selecionar.');return}
+    selectNodes(ids);
+    toast(ids.length===1?'1 caixa selecionada':ids.length+' caixas selecionadas');
+  }
+  function selectBranch(id){
+    const found=new Set(),pending=[id];
+    while(pending.length){
+      const current=pending.pop();
+      if(found.has(current)||!node(current))continue;
+      found.add(current);
+      pending.push(...(node(current).children||[]));
+    }
+    selectNodes([...found]);
+  }
+  function selectGroup(id){
+    const found=new Set(),pending=[id];
+    while(pending.length){
+      const current=pending.pop(),n=node(current);
+      if(!n||found.has(current))continue;
+      found.add(current);
+      if(n.parentId)pending.push(n.parentId);
+      pending.push(...(n.children||[]));
+      for(const l of tab().links||[]){
+        if(l.from===current)pending.push(l.to);
+        if(l.to===current)pending.push(l.from);
+      }
+    }
+    selectNodes([...found]);
   }
   function toggleNodeSelection(id){
     const next=new Set(selectedIds);
@@ -1018,7 +1044,7 @@
           if(linkStep||e.target.closest('button'))return;
           if(e.ctrlKey||e.metaKey||e.shiftKey){e.preventDefault();e.stopImmediatePropagation();selectNode(card.dataset.node,true)}
         },true);
-        card.onclick=e=>{if(e.target.closest('button,input,select,textarea'))return;if(suppressClickId===card.dataset.node){suppressClickId=null;return}selectNode(card.dataset.node)};
+        card.onclick=e=>{if(e.target.closest('button,input,select,textarea'))return;if(suppressClickId===card.dataset.node){suppressClickId=null;return}if(e.ctrlKey||e.metaKey||e.shiftKey)return;if(linkStep){selectNode(card.dataset.node);return}if(e.detail>=3){selectGroup(card.dataset.node)}else if(e.detail===2){selectBranch(card.dataset.node)}else{selectNode(card.dataset.node)}};
         card.addEventListener('pointerdown',startDrag);
         card.onkeydown=e=>{if(e.target!==card)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNode(card.dataset.node,e.ctrlKey||e.metaKey||e.shiftKey)}else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();moveWithKeyboard(card.dataset.node,e.key,e.shiftKey?64:16)}};
       });
@@ -2478,14 +2504,14 @@
     const connectionHtml=ins.map(link=>`<div class="connection-item" data-link-item="${escape(link.id)}"><div class="conn-title">⇢ De: ${escape(node(link.from)?.title||'Origem não encontrada')}</div>
       <div class="connection-controls"><select data-link-mode="${escape(link.id)}" aria-label="Tipo de interligação"><option value="fixed" ${link.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${link.mode==='percent'?'selected':''}>%</option></select><input type="${link.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" data-link-value="${escape(link.id)}" aria-label="${link.mode==='fixed'?'Valor da conexão em reais':'Percentual da conexão'}" value="${link.mode==='fixed'?moneyFromAmount(link.amount):num(link.percent)}"><button type="button" data-link-remove="${escape(link.id)}" title="Excluir interligação" aria-label="Excluir interligação">×</button></div>
       <div class="subhint" style="font-size:10px;color:#89919b;margin-top:6px">Envia ${fmt(linkAmount(link))} para esta caixa</div></div>`).join('');
-    const modeOptions=`<select id="edit-mode" data-edit="mode" aria-label="Tipo de card"><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="sobra" ${n.mode==='sobra'?'selected':''}>Saldo</option><option value="text" ${n.mode==='text'?'selected':''}>Texto</option></select>`;
+    const modeOptions=`<select id="edit-mode" data-edit="mode" aria-label="Tipo de card"><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option>${root?'':`<option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="sobra" ${n.mode==='sobra'?'selected':''}>Saldo</option>`}<option value="text" ${n.mode==='text'?'selected':''}>Texto</option></select>`;
     const valueField=n.mode==='text'
       ?`<div class="field"><label>Texto do card</label><textarea class="property-text-editor" data-edit-text="${escape(n.id)}" maxlength="6000" rows="5" placeholder="Anotações, títulos e informações...">${escape(n.text||'')}</textarea></div><div class="field"><label>Tipo de card</label>${modeOptions}</div>`
       :n.mode==='sobra'
         ?`<div class="field"><label>Saldo automático</label><div class="calc-combined"><strong class="property-result-value">${escape(fmt(getAmount(n.id)))}</strong>${modeOptions}</div></div>`
         :`<div class="field"><label for="edit-${root||n.mode==='fixed'?'amount':'percent'}">Valor da caixa</label><div class="calc-combined">
           <input id="edit-${root||n.mode==='fixed'?'amount':'percent'}" data-edit="${root||n.mode==='fixed'?'amount':'percent'}" type="${root||n.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" value="${escape(root||n.mode==='fixed'?moneyFromAmount(n.amount):n.percent)}" />
-          ${root?'<span class="fixed-unit">R$</span>':modeOptions}
+          ${modeOptions}
         </div></div>`;
     out.innerHTML=`
       ${propField('Título',n.title,'title')}
@@ -2560,7 +2586,7 @@
     $('link-box').classList.toggle('linking',!!linkStep);
     $('link-box').textContent=linkStep?'✕ Cancelar ligação':'⇄ Interligar';
     const selectionNote=$('multi-selection-info');
-    selectionNote.textContent=selectedIds.size>1?`${selectedIds.size} selecionados · arraste para mover`:'Ctrl/Shift + clique';
+    selectionNote.textContent=selectedIds.size>1?`${selectedIds.size} selecionados · arraste para mover`:'1 / 2 / 3 cliques';
     $('zoom-label').textContent=zoom+'%';updateUndo();
   }
   function render(){renderTabs();renderCanvas();renderSummary();renderProperties();updateToolbar()}
@@ -2962,8 +2988,25 @@
       toast('Backup importado com sucesso');
     }catch(err){toast('Arquivo inválido. Use um backup exportado pelo Flux.')}
   };
+  function duplicateActiveTab(){
+    const source=tab();
+    snapshot();
+    const duplicate=JSON.parse(JSON.stringify(source));
+    duplicate.id=uid();
+    let title=source.title+' (Cópia)',i=2;
+    while(state.tabs.some(t=>t.title===title))title=source.title+' (Cópia '+i+++')';
+    duplicate.title=title;
+    // Preservar as referências internas. Cada aba tem seu próprio mapa de cards.
+    const pos=state.tabs.findIndex(t=>t.id===source.id);
+    state.tabs.splice(pos+1,0,duplicate);
+    state.activeTab=duplicate.id;
+    selectedId=null;selectedIds.clear();cancelLink();
+    save();render();
+    $('tabs').scrollLeft=$('tabs').scrollWidth;
+    toast('Aba duplicada — cópia independente');
+  }
   const toolActions={
-    search:openSearch,'select-all':selectAllVisible,
+    search:openSearch,'select-all':selectAllVisible,'duplicate-tab':duplicateActiveTab,
     export:exportBackup,import:()=>importInput.click()
   };
   toolsMenu.querySelectorAll('[data-tool]').forEach(button=>button.onclick=()=>{
