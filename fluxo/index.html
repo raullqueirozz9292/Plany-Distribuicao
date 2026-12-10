@@ -4,18 +4,15 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Fluxo — Editor visual</title>
+<meta name="fluxo-build" content="2026-12-10-restaurado-da-versao-mais-recente" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Fluxo" />
-<meta name="color-scheme" content="light" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
-
 <link rel="manifest" href="./manifest.webmanifest" />
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png" />
 <link rel="icon" href="./favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-
-
-
 <style>
   :root{--ink:#191c22;--muted:#717682;--line:#e5e7eb;--soft:#f6f7f9;--accent:#b93334;--white:#fff;--shadow:0 9px 28px rgba(24,28,37,.055)}
   *{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.4}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b93334;outline-offset:2px}input,select{min-width:0}
@@ -53,7 +50,7 @@
   @media(max-width:720px){.app{display:grid;grid-template-columns:minmax(410px,1fr) 278px;min-width:688px;height:calc(100vh - 66px);min-height:540px}.left{min-height:0}.right{border-left:1px solid var(--line);border-top:0;overflow:auto}.canvas{min-height:0}.world{padding:38px 10px 90px}.child-list{gap:18px;margin:10px 0 0 26px}.right-section{padding:20px}}
 
   /* Cartões compactos: somente nome, valor e regra breve. Detalhes permanecem no editor lateral. */
-  .node{width:212px;min-height:76px;border-radius:9px;border-left-width:3px}
+  .node{width:212px;min-height:76px;border-radius:9px;border-left-width:5px}
   .node-top{padding:11px 10px 4px 12px;gap:6px;min-height:30px}
   .node-label{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;line-height:1.2}
   .node-type{font-size:9px;letter-spacing:.15px;text-transform:none;font-weight:700;max-width:73px;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
@@ -238,44 +235,213 @@
   .add-tab{flex:0 0 33px;width:33px;height:33px;margin:4px 0 0 4px;padding:0;border:1px solid #e0e3e8;background:#f8f9fa;border-radius:8px;color:#343943;font-size:21px;line-height:1;align-self:center}
   .add-tab:hover{background:#ecedf0;border-color:#cbd0d9}
   .tab-edit-input{flex:0 0 170px;width:170px;min-width:105px;max-width:194px;height:39px;margin-top:7px;padding:0 12px;border:1px solid #a6abb4;border-radius:8px 8px 0 0;background:#fff;color:#191c22;font-size:13px;font-weight:700;outline:0}
-  .node-drag-grip{left:11px;top:25px;padding:2px 3px;font-size:14px;color:#9299a5}
+  /* Alça discreta: seis pontos visíveis, sem caixa de fundo. */
+  .node-drag-grip{left:9px;top:50%;transform:translateY(-50%);width:19px;height:26px;padding:0;display:grid;place-items:center;border-radius:4px;background:transparent;color:#8c939e;letter-spacing:normal;font-size:0;cursor:grab}
+  .node-drag-grip svg{display:block;width:12px;height:18px;pointer-events:none}
   .node-top{padding-left:34px}
-  .node-drag-grip:hover{color:#4c515b}
+  .node-main{padding-left:34px}
+  .node-drag-grip:hover{background:#f2f3f5;color:#555d68}
+  /* Mais espaço útil para o nome do card, sem alterar largura ou área de arraste. */
+  .node-top{padding-right:6px;gap:3px}
+  .node .node-inline-type{gap:0}
+  .node .node-inline-percent{width:26px;padding-left:0;padding-right:0}
+  .node .node-inline-unit.mode-percent{width:19px;padding:2px 8px 2px 0}
+  .node .node-inline-unit.mode-fixed{width:38px;padding:2px 8px 2px 0}
+  /* Percentual e unidade: 11 px e alinhamento pela linha de base. */
+  .node .node-inline-type{align-items:baseline;font-size:11px;line-height:14px}
+  .node .node-inline-percent{font-size:11px;line-height:14px;padding-top:1px;padding-bottom:1px}
+  .node .node-unit-wrap{align-items:baseline}
+  .node .node-inline-unit{font-size:11px;line-height:14px;padding-top:1px;padding-bottom:1px}
+  /* Alinha a extremidade direita da seta ao botão +, sem deslocar o botão ou o título. */
+  .node .node-inline-type{transform:translateX(-3px)}
   .top-right #install-app{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;background:#f9f9fa;color:#191c22;border:1px solid #d6d7dc;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap}
   .top-right #install-app:hover{background:#e8e9ed}
   .top-right #install-app[hidden]{display:none}
   @media(max-width:900px){.top-right #install-app{padding:8px 9px;font-size:11px}.topbar{gap:8px}}
 
-  /* Seleção sólida e inequivocamente visível; sombra original fica intacta. */
-  .node.selected,.node.multi-selected,.node.selected.multi-selected{
-    background:#ffe5e5!important;border-left-color:#d31f2c!important;border-left-width:5px!important;
-    border-top-color:#e1e3e8!important;border-right-color:#e1e3e8!important;border-bottom-color:#e1e3e8!important;
-    box-shadow:var(--shadow)!important;
+  /* O cabeçalho usa o mesmo símbolo do aplicativo instalado. */
+  .brand-mark{background:#16181d;color:#fff;padding:0;letter-spacing:normal;border-radius:11px;overflow:hidden}
+  .brand-mark img{display:block;width:36px;height:36px;object-fit:contain}
+  /* Painel de propriedades sobreposto: o canvas nunca muda de largura ao abrir. */
+  .app{position:relative;display:block;min-width:0;height:calc(100vh - 66px);min-height:540px;overflow:hidden}
+  .app>.left{width:100%;height:100%;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .app>.right{position:absolute;top:0;right:0;bottom:0;width:318px;max-width:calc(100% - 28px);height:100%;min-height:0;z-index:25;box-sizing:border-box;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:#fff;border-left:1px solid #dfe1e6;border-top:0;box-shadow:-9px 0 25px rgba(20,25,35,.10);transform:translateX(100%);visibility:hidden;pointer-events:none;transition:transform .18s ease,visibility 0s linear .18s}
+  .app.sidebar-open>.right{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .18s ease,visibility 0s}
+  /* Somente a faixa de ferramentas libera espaço para o painel fixado.
+     O canvas continua com 100% da largura, sem deslocar os cards. */
+  .app.sidebar-pinned .toolbar{padding-right:calc(min(318px, 100% - 28px) + 14px)}
+  .app.sidebar-pinned .toolbar-right{margin-left:auto}
+  @media(max-width:700px){.app.sidebar-pinned .toolbar-right .multi-selection-info{display:none}}
+  .sidebar-peek{position:absolute;right:0;top:0;bottom:0;width:18px;z-index:24;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-left:1px solid #dfe1e6;background:rgba(249,250,251,.94);color:#6c737d;cursor:pointer;transition:background .15s,color .15s}
+  .sidebar-peek .sidebar-peek-icon{display:grid;place-items:center;width:18px;height:56px;border-radius:6px 0 0 6px;background:#e9ebef;font-size:15px;line-height:1}
+  .sidebar-peek:hover,.sidebar-peek:focus-visible{background:#eaecf0;color:#20242b}
+  .app.sidebar-open>.sidebar-peek{opacity:0;pointer-events:none}
+  .sidebar-header{position:sticky;top:0;z-index:5;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:5px 10px;background:#fff;border-bottom:1px solid #e9ebee}
+  .sidebar-header-title{font-size:11px;font-weight:700;color:#555e69;letter-spacing:.1px}
+  .sidebar-header-actions{display:flex;align-items:center;gap:5px}
+  .sidebar-header button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:29px;padding:4px 9px;font-size:11px;font-weight:650;color:#505761;background:#f6f7f9;border:1px solid #e3e5e9;border-radius:7px;cursor:pointer}
+  .sidebar-header button:hover{background:#e8ebef;color:#22252a}
+  .sidebar-header .sidebar-pin[aria-pressed="true"]{background:#24272d;color:#fff;border-color:#24272d}
+  .sidebar-header .sidebar-pin[aria-pressed="true"]:hover{background:#3c4048}
+  .sidebar-header .sidebar-pin{width:28px;height:28px;min-height:28px;padding:0;border-radius:6px}
+  .sidebar-header .sidebar-pin svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  @media(max-width:720px){.app{display:block;min-width:0;height:calc(100vh - 66px);min-height:540px}.app>.left{min-height:0;height:100%}.app>.right{width:318px;max-width:calc(100% - 28px);min-height:0;overflow-y:auto;border-left:1px solid #dfe1e6;border-top:0}.app .canvas{min-height:0}}
+  @media(prefers-reduced-motion:reduce){.app>.right{transition:none}}
+
+  /* Excluir card: controle discreto fora do canto superior direito, só no hover. */
+  .node{overflow:visible}
+  .node:hover{z-index:12}
+  .node .node-delete{position:absolute;z-index:20;top:-10px;right:-10px;width:23px;height:23px;display:grid;place-items:center;border:1px solid #d8dce2;border-radius:50%;background:#fff;color:#8b919b;font-size:17px;font-weight:500;line-height:1;padding:0;box-shadow:0 2px 7px rgba(0,0,0,.08);opacity:0;pointer-events:none;cursor:pointer;transition:opacity .14s ease,color .14s ease,border-color .14s ease}
+  .node:hover>.node-delete,.node .node-delete:focus-visible{opacity:1;pointer-events:auto}
+  .node .node-delete:hover,.node .node-delete:focus-visible{background:#fff4f4;color:#b43b3b;border-color:#d9a3a3}
+  @media(hover:none){.node .node-delete{opacity:1;pointer-events:auto}}
+  @media(prefers-reduced-motion:reduce){.node .node-delete{transition:none}}
+
+  /* Card limpo: excluir no canto superior esquerdo, seleção embaixo. */
+  .node .node-delete{left:-10px;right:auto}
+  .node.multi-selected::after{top:auto;bottom:-8px;left:-10px;right:auto}
+  /* O botão de foco só aparece com o card em destaque, sem deslocar o +. */
+  .node .tiny-btn.focus-node{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .13s ease}
+  .node:hover .tiny-btn.focus-node,.node:focus-within .tiny-btn.focus-node{opacity:1;visibility:visible;pointer-events:auto}
+  @media(hover:none){.node .tiny-btn.focus-node{opacity:1;visibility:visible;pointer-events:auto}}
+  @media(prefers-reduced-motion:reduce){.node .tiny-btn.focus-node{transition:none}}
+
+  /* Abas no próprio cabeçalho: duas faixas, sem modificar o preto original. */
+  .topbar{min-width:0;gap:14px;padding-inline:20px}
+  .topbar .brand-wrap{flex:0 0 auto;white-space:nowrap;gap:11px}
+  .topbar .tabs-bar{flex:1 1 0;min-width:72px;height:100%;min-height:0;overflow:hidden;align-items:center;background:transparent;border:0}
+  .topbar .tabs{width:100%;height:100%;min-height:0;min-width:0;display:flex;align-items:center;gap:6px;padding:0 3px;background:transparent;border:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .topbar .tabs::-webkit-scrollbar{display:none}
+  .topbar .tab{height:36px;max-width:180px;flex:0 0 auto;align-items:center;padding:0 12px;border:1px solid transparent;border-radius:8px;color:#b9bdc6;background:transparent;font-size:12px;font-weight:550}
+  .topbar .tab.active{color:#fff;background:#30333b;border-color:#4a4f59;font-weight:750}
+  .topbar .tab.active::after{display:none}
+  .topbar .tab:hover:not(.active){background:rgba(255,255,255,.085);color:#fff}
+  .topbar .tab .tab-dot{background:#727680}
+  .topbar .tab.active .tab-dot{background:var(--accent)}
+  .topbar .add-tab{flex:0 0 32px;width:32px;height:32px;min-height:32px;margin:0 3px 0 1px;padding:0;border:1px solid #41454e;border-radius:8px;background:#292c32;color:#f4f5f7;font-size:21px;align-self:center}
+  .topbar .add-tab:hover{background:#3b3f48;border-color:#6b707b;color:#fff}
+  .topbar .tab-edit-input{height:36px;margin:0;max-width:180px;min-width:95px;background:#292c32;color:#fff;border:1px solid #777e89;border-radius:8px;outline-color:#a63b39}
+  .topbar .top-right{flex:0 0 auto;white-space:nowrap;gap:10px}
+  @media(max-width:1200px){.topbar .top-right>span{display:none}}
+  @media(max-width:760px){
+    .topbar{padding-inline:10px;gap:8px}
+    .topbar .brand-wrap{gap:8px}
+    .topbar .brand-wrap .badge{display:none}
+    .topbar .top-right{gap:5px}
+    .topbar .top-right button{padding:8px 7px;font-size:10px}
+    .topbar #install-app{padding:7px;font-size:10px}
+    .topbar .tabs{gap:4px}
+    .topbar .tab{padding:0 9px;font-size:11px}
   }
-  .node.selected .node-inline-title,.node.selected .node-inline-money,.node.selected .node-inline-percent{color:#191c22!important}
-  .node.selected:hover{box-shadow:var(--shadow)!important}
-  .node.multi-selected::after{display:none!important}
-  .branch-toggle .toggle-glyph{opacity:1;transform:none;box-shadow:none}
-  .brand-mark{padding:0;background:transparent;border-radius:0}
-  .brand-mark img{width:28px;height:28px;object-fit:contain;display:block}
+
+  /* Resumo com várias origens: fontes, separador e total discreto. */
+  #summary-origin-list:not([hidden]){margin:6px 0 10px}
+  .summary-total-row.multi{display:flex;align-items:center;gap:10px;margin:0 0 23px;padding:12px 0 0;border-top:1px solid #e7e9ed}
+  .summary-total-row.multi #summary-total-label{flex:1 1 auto;min-width:0;font-size:12px;font-weight:700;color:#444b55}
+  .summary-total-row.multi #total{display:block;flex:0 0 54%;width:54%;min-width:0;margin:0;padding:0 0 1px;border:0;font-size:15px;font-weight:760;letter-spacing:-.35px;text-align:right;color:#252831}
+  #summary-total-label[hidden],#summary-note[hidden]{display:none!important}
+
+  /* Ferramentas opcionais: limpas, sem roubar espaço do quadro. */
+  .toolbar-left .tools-launch{height:35px;padding:6px 11px;font-size:12px;gap:6px}
+  .flow-tools-menu[hidden],.flow-dialog[hidden],.flow-file-input[hidden],.range-selector[hidden]{display:none!important}
+  .flow-tools-menu{position:fixed;z-index:92;width:214px;max-width:calc(100vw - 24px);padding:5px;border:1px solid #dce0e5;border-radius:11px;background:#fff;box-shadow:0 12px 36px #17192025}
+  .flow-tools-menu button{width:100%;min-height:34px;text-align:left;border:0;background:transparent;border-radius:6px;color:#252a33;font-size:12px;padding:7px 10px}
+  .flow-tools-menu button:hover:not(:disabled){background:#f1f2f5}
+  .flow-tools-menu .menu-sep{height:1px;background:#eceef1;margin:5px 8px}
+  .flow-dialog{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(15,18,23,.46);padding:14px}
+  .flow-dialog-card{position:relative;width:min(450px,100%);max-height:calc(100vh - 44px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 24px 68px #080c1550;padding:22px}
+  .flow-dialog-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  .flow-dialog-title h3{font-size:15px;margin:0;color:#1c2028}
+  .flow-dialog-title button{width:29px;height:29px;display:grid;place-items:center;border:0;border-radius:6px;background:#f1f2f4;color:#59616d}
+  .flow-dialog-card input[type=search]{width:100%;border:1px solid #d9dce1;border-radius:8px;padding:11px;font-size:13px}
+  .flow-dialog-items{max-height:330px;overflow:auto;margin-top:9px}
+  .flow-result{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:10px 9px;border:0;border-bottom:1px solid #edf0f2;background:#fff;text-align:left;color:#292e37;font-size:12px}
+  .flow-result:hover{background:#f4f5f7}
+  .flow-result small{color:#79808d;white-space:nowrap}
+  .flow-version-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eff0f3;padding:10px 0}
+  .flow-version-row strong{font-size:12px;color:#282d36}.flow-version-row small{display:block;margin-top:3px;color:#818892;font-size:10px}
+  .flow-version-row button,.flow-dialog-action{border:1px solid #dce0e6;background:#fff;border-radius:7px;padding:7px 10px;white-space:nowrap;font-size:12px;font-weight:650;color:#282c34}
+  .flow-dialog-action{margin:0 0 9px;background:#202329;color:#fff;border-color:#202329}
+  .flow-dialog-caption{font-size:11px;line-height:1.6;color:#707782;margin:8px 0}
+  .range-selector{position:fixed;z-index:60;border:1px dashed #aa4545;background:rgba(175,56,56,.085);pointer-events:none;border-radius:2px}
+  /* Os controles avançados continuam na lateral, sem repetir o resumo financeiro. */
+
+  /* Barra como referência: quantias em cada extremidade do próprio progresso. */
+  .balance-track{margin-top:21px;height:8px}
+  .balance-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:14px;margin:11px 0 3px}
+  .balance-values>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+  .balance-values>div:last-child{text-align:right;align-items:flex-end}
+  .balance-values span{color:#828893;font-size:10.5px;line-height:1.25;white-space:nowrap}
+  .balance-values strong{font-size:15px;line-height:1.25;letter-spacing:-.3px;font-weight:750;color:#292d34;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .balance-values-free strong{color:#24624c;font-size:16px}
+
+  /* Seleção preserva fundo branco e borda lateral; destaque pela sombra. */
+  .node.selected,
+  .node.multi-selected{
+    background:#fff;
+    border-top-color:#e1e3e8;
+    border-right-color:#e1e3e8;
+    border-bottom-color:#e1e3e8;
+    box-shadow:0 12px 28px rgba(16,20,29,.22),0 2px 5px rgba(16,20,29,.09);
+  }
+  .node.selected:hover,.node.multi-selected:hover{
+    background:#fff;
+    box-shadow:0 15px 32px rgba(16,20,29,.26),0 2px 6px rgba(16,20,29,.11);
+  }
+  .node.selected.error,.node.multi-selected.error{
+    border-top-color:#d65d48;border-right-color:#d65d48;border-bottom-color:#d65d48;
+  }
+  .amount-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;display:block}
+
+.node.selected,.node.multi-selected,.node.selected.multi-selected{background:#ffe0e0!important;border-left-width:5px!important;border-left-color:#c91f2d!important;border-top-color:#e1e3e8!important;border-right-color:#e1e3e8!important;border-bottom-color:#e1e3e8!important;box-shadow:var(--shadow)!important}
+.node.multi-selected::after{display:none!important}
+.branch-toggle .toggle-glyph{opacity:1;transform:none;box-shadow:none}
+.brand-mark{padding:0;background:transparent;border-radius:0}.brand-mark img{width:36px;height:36px;object-fit:contain;display:block}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="brand-wrap"><div class="brand-mark" aria-hidden="true"><img src="./icons/icon-192.png" alt="" /></div><div class="brand">Fluxo</div><span class="badge">Protótipo</span></div><div class="top-right"><span><span class="status-dot"></span>Salvo neste computador</span><button id="reset-btn" title="Reiniciar a demonstração">Reiniciar demonstração</button></div></header>
-<div class="app">
+<header class="topbar"><div class="brand-wrap"><div class="brand-mark" aria-hidden="true"><img src="./icons/icon-192.png" alt="" width="36" height="36" draggable="false"></div><div class="brand">Fluxo</div><span class="badge">Protótipo</span></div><div class="tabs-bar"><nav class="tabs" id="tabs" aria-label="Abas de trabalho"></nav></div><div class="top-right"><span><span class="status-dot"></span>Salvo neste navegador</span><button id="install-app" type="button" title="Instalar Fluxo neste computador">↓ Instalar aplicativo</button></div></header>
+<div class="app" id="fluxo-app">
  <div class="left">
-  <div class="tabs-bar"><nav class="tabs" id="tabs" aria-label="Abas de trabalho"></nav></div>
-  <div class="toolbar"><div class="toolbar-left"><button class="btn primary" id="add-origin">＋ Criar origem</button><button class="btn" id="link-box" title="Selecione uma caixa, clique aqui e depois clique na caixa de destino">⇄ Interligar</button><span class="separator"></span><button class="icon-btn" id="undo" title="Desfazer (Ctrl+Z)">↶</button><button class="icon-btn" id="redo" title="Refazer (Ctrl+Y)">↷</button><span class="separator"></span><button class="btn small" id="backup-save" type="button" title="Baixar arquivo com todos os seus fluxogramas">↓ Backup</button><button class="btn small" id="backup-load" type="button" title="Restaurar um backup salvo">↑ Restaurar</button><input id="backup-input" type="file" accept=".json,application/json" hidden /></div><div class="toolbar-right"><span id="multi-selection-info" class="multi-selection-info" title="Ctrl ou Shift + clique para adicionar/remover cards">Ctrl/Shift + clique</span><span class="pill">Fluxo ↓ · Painel →</span><span class="separator"></span><button class="icon-btn" id="zoom-out" title="Diminuir zoom">−</button><span id="zoom-label" style="color:#7b818b;font-size:12px;min-width:36px;text-align:center">100%</span><button class="icon-btn" id="zoom-in" title="Aumentar zoom">＋</button></div></div>
+  <div class="toolbar"><div class="toolbar-left"><button class="btn primary" id="add-origin">＋ Criar origem</button><button class="btn" id="link-box" title="Selecione uma caixa, clique aqui e depois clique na caixa de destino">⇄ Interligar</button><span class="separator"></span><button class="icon-btn" id="undo" title="Desfazer (Ctrl+Z)">↶</button><button class="icon-btn" id="redo" title="Refazer (Ctrl+Y)">↷</button><span class="separator"></span><button class="btn tools-launch" type="button" id="tools-launch" aria-haspopup="true" aria-expanded="false" title="Ferramentas adicionais">⋯ Ferramentas</button></div><div class="toolbar-right"><span id="multi-selection-info" class="multi-selection-info" title="Ctrl ou Shift + clique para adicionar/remover cards">Ctrl/Shift + clique</span><span class="pill">Fluxo ↓ · Painel →</span><span class="separator"></span><button class="icon-btn" id="zoom-out" title="Diminuir zoom">−</button><span id="zoom-label" style="color:#7b818b;font-size:12px;min-width:36px;text-align:center">100%</span><button class="icon-btn" id="zoom-in" title="Aumentar zoom">＋</button></div></div>
   <div class="contextbar" id="contextbar" hidden aria-live="polite"><nav class="context-path" id="focus-path" aria-label="Caminho de visualização"></nav><div class="context-link" id="link-instruction" hidden></div><div class="context-actions" id="focus-actions"><button type="button" id="focus-back">← Voltar</button><button type="button" id="focus-all">Ver tudo</button></div></div>
   <section class="canvas" id="canvas"><div class="world" id="world"><svg class="lines" id="lines" aria-hidden="true"></svg><div class="align-guide" id="align-guide" aria-hidden="true"></div><div class="align-guide-v" id="align-guide-v" aria-hidden="true"></div><div class="branch-controls" id="branch-controls"></div><div class="tree" id="tree"></div></div></section>
  </div>
- <aside class="right" aria-label="Painel lateral">
-  <section class="right-section"><div class="section-head"><h2>Resumo da distribuição</h2><span id="summary-scope">Esta aba</span></div><label class="amount-title" id="total-title" for="total">Valor inicial</label><input id="total" class="total-money-input" type="text" inputmode="decimal" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Valor inicial, editável diretamente" value="R$ 0,00" />
+ <button id="sidebar-peek" class="sidebar-peek" type="button" aria-label="Abrir painel lateral" aria-controls="properties-sidebar" aria-expanded="false" title="Passe o mouse para abrir o painel"><span class="sidebar-peek-icon" aria-hidden="true">‹</span></button>
+ <aside class="right" id="properties-sidebar" aria-label="Painel lateral" aria-hidden="true" inert>
+  <div class="sidebar-header">
+    <span class="sidebar-header-title">Resumo e configurações</span>
+    <div class="sidebar-header-actions">
+      <button id="sidebar-pin" class="sidebar-pin" type="button" aria-pressed="false" aria-label="Fixar painel aberto" title="Fixar painel aberto">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6Z"/><path d="M12 14v7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <section class="right-section"><div class="section-head"><h2>Resumo da distribuição</h2><span id="summary-scope">Esta aba</span></div><label class="amount-title" id="total-title" for="total">Valor inicial</label>
    <div id="summary-origin-list" class="summary-origin-list" hidden></div>
-   <div class="summary-focus" id="summary-focus" hidden></div><div class="metric"><span>Valor comprometido</span><strong id="committed">R$ 0,00</strong></div><div class="metric available"><span>Saldo sem destino</span><strong id="available">R$ 0,00</strong></div><div class="track"><div class="fill" id="track-fill"></div></div><div class="legend"><span id="percent-committed">0% distribuído</span><span id="percent-free">100% livre</span></div><p class="hint" id="summary-note">Cada nova distribuição atualiza estes valores.</p></section>
+   <div class="summary-total-row" id="summary-total-row"><span id="summary-total-label" hidden>Total das origens</span><input id="total" class="total-money-input" type="text" inputmode="decimal" maxlength="28" autocomplete="off" spellcheck="false" aria-label="Valor inicial, editável diretamente" value="R$ 0,00" /></div>
+   <div class="summary-focus" id="summary-focus" hidden></div><div class="track balance-track" role="progressbar" aria-label="Proporção do valor comprometido" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="balance-track"><div class="fill" id="track-fill"></div></div><div class="balance-values" aria-label="Valores comprometidos e disponíveis"><div class="balance-values-used"><span id="percent-committed">0% comprometido</span><strong id="committed">R$ 0,00</strong></div><div class="balance-values-free"><span id="percent-free">100% livre</span><strong id="available">R$ 0,00</strong></div></div><p class="hint" id="summary-note" hidden></p></section>
   <section class="right-section properties"><div class="section-head"><h2>Configuração da caixa</h2><span id="prop-subtitle">Editor</span></div><div id="properties-content"></div></section>
-  <div class="mini-note">Protótipo · conexões ortogonais com 8 pontos fixos, entradas laterais centralizadas e pelo menos 10 px retos antes das setas. Compartilhamento somente quando os trajetos coincidem. Use ⤢ nas caixas de distribuição para aprofundar a visualização. Aproxime o cursor da saída das linhas para recolher ou expandir ramos.</div>
  </aside>
+</div>
+<div class="flow-tools-menu" id="flow-tools-menu" hidden role="menu" aria-label="Ferramentas do Fluxo">
+<button type="button" data-tool="duplicate" role="menuitem">Duplicar caixa</button>
+<button type="button" data-tool="duplicate-branch" role="menuitem">Duplicar ramificação</button>
+<div class="menu-sep"></div>
+<button type="button" data-tool="search" role="menuitem">⌕ Localizar caixa</button>
+<button type="button" data-tool="fit" role="menuitem">⤢ Enquadrar fluxograma</button>
+<div class="menu-sep"></div>
+<button type="button" data-tool="export" role="menuitem">↓ Exportar backup</button>
+<button type="button" data-tool="import" role="menuitem">↑ Importar backup</button>
+<button type="button" data-tool="versions" role="menuitem">◷ Histórico de versões</button>
+<div class="menu-sep"></div>
+<button type="button" data-tool="audit" role="menuitem">✓ Verificar conexões</button>
+</div>
+<input class="flow-file-input" type="file" id="flow-import" accept=".json,application/json" hidden>
+<div class="range-selector" id="range-selector" hidden aria-hidden="true"></div>
+<div class="flow-dialog" id="flow-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="flow-dialog-title">
+ <div class="flow-dialog-card"><div class="flow-dialog-title"><h3 id="flow-dialog-title"></h3><button id="flow-dialog-close" type="button" aria-label="Fechar">×</button></div><div id="flow-dialog-content"></div></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -293,11 +459,11 @@
   function demo(){
     const a='root',b='partner',c='material',d='mdf',e='ferragens';
     return {activeTab:'tab1',tabs:[{id:'tab1',title:'Obra exemplo',rootId:a,roots:[a],links:[],nodes:{
-      [a]:{id:a,title:'Obra A',parentId:null,mode:'fixed',amount:100000,percent:0,base:'parent',color:COLORS[0],collapsed:false,children:[b,c]},
-      [b]:{id:b,title:'Comissão do parceiro',parentId:a,mode:'percent',amount:0,percent:3,base:'root',color:COLORS[1],collapsed:false,children:[]},
-      [c]:{id:c,title:'Materiais',parentId:a,mode:'fixed',amount:40000,percent:0,base:'parent',color:COLORS[2],collapsed:false,children:[d,e]},
-      [d]:{id:d,title:'MDF e chapas',parentId:c,mode:'fixed',amount:28000,percent:0,base:'parent',color:COLORS[2],collapsed:false,children:[]},
-      [e]:{id:e,title:'Ferragens',parentId:c,mode:'fixed',amount:8000,percent:0,base:'parent',color:COLORS[2],collapsed:false,children:[]}
+      [a]:{id:a,title:'Obra A',parentId:null,mode:'fixed',amount:100000,percent:0,color:COLORS[0],collapsed:false,children:[b,c]},
+      [b]:{id:b,title:'Comissão do parceiro',parentId:a,mode:'percent',amount:0,percent:3,color:COLORS[1],collapsed:false,children:[]},
+      [c]:{id:c,title:'Materiais',parentId:a,mode:'fixed',amount:40000,percent:0,color:COLORS[2],collapsed:false,children:[d,e]},
+      [d]:{id:d,title:'MDF e chapas',parentId:c,mode:'fixed',amount:28000,percent:0,color:COLORS[2],collapsed:false,children:[]},
+      [e]:{id:e,title:'Ferragens',parentId:c,mode:'fixed',amount:8000,percent:0,color:COLORS[2],collapsed:false,children:[]}
     }}]};
   }
   let state;
@@ -316,6 +482,7 @@
     if(!Array.isArray(t.roots)) t.roots=t.rootId?[t.rootId]:Object.values(t.nodes).filter(n=>!n.parentId).map(n=>n.id);
     t.roots=t.roots.filter(id=>t.nodes[id]&&!t.nodes[id].parentId);
     if(!Array.isArray(t.links))t.links=[];
+    for(const n of Object.values(t.nodes))delete n.base;
   }
   let selectedId=null, selectedIds=new Set(), history=[],future=[],zoom=100,linkingFrom=null,linkStep=0,toastTimer=null;
   let activeDrag=null, suppressClickId=null, positions=new Map();
@@ -329,7 +496,7 @@
   function focusPath(id){const ids=[],seen=new Set();let n=node(id);while(n&&!seen.has(n.id)){seen.add(n.id);ids.unshift(n.id);n=n.parentId?node(n.parentId):null}return ids}
   function focusOn(id){if(!node(id))return;tab().focusId=id;selectedId=id;selectedIds=new Set([id]);cancelLink();save();render();$('canvas').scrollTop=0;$('canvas').scrollLeft=0;toast('Foco: '+node(id).title)}
   function focusBack(){const id=activeFocus();tab().focusId=id?node(id)?.parentId||null:null;cancelLink();save();render();$('canvas').scrollTop=0}
-  function focusAll(){tab().focusId=null;for(const n of Object.values(tab().nodes)){n.collapsed=false;n.collapsedEdges=[]}cancelLink();save();render();$('canvas').scrollTop=0;toast('Visualização completa — todas as distribuições abertas')}
+  function focusAll(){tab().focusId=null;for(const n of Object.values(tab().nodes))n.collapsed=false;cancelLink();save();render();$('canvas').scrollTop=0;toast('Visualização completa — todas as distribuições abertas')}
   function renderContext(){
     const f=activeFocus(),context=$('contextbar'),path=$('focus-path'),instructions=$('link-instruction'),actions=$('focus-actions');
     context.hidden=!(f||linkStep);instructions.hidden=linkStep===0;path.hidden=!!linkStep;actions.hidden=!!linkStep||!f;
@@ -337,14 +504,12 @@
     if(f&&!linkStep){const p=focusPath(f);path.innerHTML=`<button type="button" data-focus-breadcrumb="">Visão geral</button>`+p.map((id,i)=>`<span>›</span>${i===p.length-1?`<strong>${escape(node(id).title)}</strong>`:`<button type="button" data-focus-breadcrumb="${escape(id)}">${escape(node(id).title)}</button>`}`).join('');path.querySelectorAll('[data-focus-breadcrumb]').forEach(b=>b.onclick=()=>{tab().focusId=b.dataset.focusBreadcrumb||null;save();render()})}
   }
   const isRoot=n=>!n?.parentId;
-  const rootFor=n=>{let p=n,count=0;while(p?.parentId&&count++<80)p=node(p.parentId);return p?.id};
   const incoming=id=>tab().links.filter(link=>link.to===id);
   const outgoing=id=>tab().links.filter(link=>link.from===id);
   function baseAmount(id,visiting=new Set()){
     const n=node(id);if(!n)return 0;
     if(!n.parentId||n.mode==='fixed')return clamp(n.amount);
-    const from=n.base==='root'?rootFor(n):n.parentId;
-    return clamp(n.percent)/100*getAmount(from,visiting);
+    return clamp(n.percent)/100*getAmount(n.parentId,visiting);
   }
   function linkAmount(link,visiting=new Set()){
     if(link.mode==='percent')return clamp(link.percent)/100*getAmount(link.from,visiting);
@@ -359,8 +524,32 @@
   const childrenTotal=n=>(n?.children||[]).reduce((sum,id)=>sum+baseAmount(id),0);
   const outgoingTotal=id=>outgoing(id).reduce((sum,link)=>sum+linkAmount(link),0);
   const getFree=n=>getAmount(n.id)-childrenTotal(n)-outgoingTotal(n.id);
-  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{}}
-  function snapshot(){history.push(JSON.stringify(state));if(history.length>65)history.shift();future=[];updateUndo()}
+  const VERSION_KEY='fluxo-versions-v1';
+  let versions=[];
+  try{const data=JSON.parse(localStorage.getItem(VERSION_KEY)||'[]');if(Array.isArray(data))versions=data.filter(v=>v&&typeof v.date==='string'&&typeof v.payload==='string').slice(0,16)}catch{}
+  let lastVersionAt=versions.length?Date.parse(versions[0].date)||0:0;
+  function recordVersion(label='Versão automática'){
+    const payload=JSON.stringify(state);
+    if(versions[0]?.payload===payload){lastVersionAt=Date.now();return false}
+    const entry={id:uid(),date:new Date().toISOString(),label,payload};
+    const next=[entry,...versions].slice(0,16);
+    try{
+      // Não perder o projeto quando o histórico atingir a cota do navegador.
+      while(next.length){
+        try{localStorage.setItem(VERSION_KEY,JSON.stringify(next));versions=next;lastVersionAt=Date.now();return true}
+        catch{next.pop()}
+      }
+    }catch{}
+    return false;
+  }
+  function save(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch{toast('Não foi possível salvar. Exporte um backup.')}
+    if(Date.now()-lastVersionAt>180000)recordVersion('Salvamento automático');
+  }
+  function snapshot(){
+    if(Date.now()-lastVersionAt>120000)recordVersion('Antes de alterar');
+    history.push(JSON.stringify(state));if(history.length>65)history.shift();future=[];updateUndo()
+  }
   function restore(kind){
     const src=kind==='undo'?history:future,dst=kind==='undo'?future:history;
     if(!src.length)return;
@@ -475,8 +664,7 @@
         cardEditCancel(input);return;
       }
       if(!isRoot(n)&&n.mode==='percent'){
-        const basis=n.base==='root'?rootFor(n):n.parentId;
-        const baseValue=getAmount(basis);
+        const baseValue=getAmount(n.parentId);
         if(baseValue<=0&&ownValue>.004){
           toast('A base percentual é zero. Escolha Fixo para informar um valor.');
           cardEditCancel(input);return;
@@ -492,46 +680,41 @@
       }
     }
   }
-  // Máscara de centavos: os dígitos inseridos deslocam as duas casas decimais.
-  // O cursor acompanha a quantidade de dígitos anteriores à seleção.
-  function centsDigits(value){return String(value||'').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,14)||'0'}
-  function centsDisplay(digits,prefix=false){
-    const cents=Number(centsDigits(digits));
-    const money=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100);
-    return prefix?'R$ '+money:money;
-  }
-  function centsInput(input){
-    const old=input.value,start=input.selectionStart??old.length;
-    const count=(old.slice(0,start).match(/\d/g)||[]).length;
-    const replaceAll=input.dataset.moneyReplaceAll==='1';delete input.dataset.moneyReplaceAll;
-    const digits=centsDigits(old),formatted=centsDisplay(digits,input.dataset.moneyPrefix==='1');
-    input.value=formatted;
-    if(document.activeElement===input){
-      let found=0,caret=formatted.length;
-      if(!replaceAll){
-        if(count===0)caret=formatted.search(/\d/);
-        else for(let i=0;i<formatted.length;i++){if(/\d/.test(formatted[i])&&++found>=count){caret=i+1;break}}
-      }
-      input.setSelectionRange(caret,caret);
-    }
-    return Number(digits)/100;
-  }
-  function attachCentsMask(input,prefix=false){
+
+  function moneyDigits(value){return String(value||'').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,14)||'0'}
+  const moneyFmtCents=digits=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(moneyDigits(digits))/100);
+  const moneyFromAmount=number=>moneyFmtCents(Math.round((Number(number)||0)*100));
+  function moneyMask(input,prefix){
     if(!input||input.dataset.moneyMask==='1')return;
-    input.dataset.moneyMask='1';input.dataset.moneyPrefix=prefix?'1':'0';
-    input.addEventListener('focus',()=>{input.value=centsDisplay(String(Math.round((parseMoneyText(input.value)||0)*100)),prefix);input.select()});
-    input.addEventListener('beforeinput',()=>{input.dataset.moneyReplaceAll=String(input.selectionStart===0&&input.selectionEnd===input.value.length?'1':'0')});
-    input.addEventListener('input',()=>centsInput(input));
-    input.addEventListener('paste',e=>{
-      const text=e.clipboardData?.getData('text')||'';
-      if(!text)return;
-      // Colar uma quantia já formatada mantém exatamente seu valor monetário.
-      const parsed=parseMoneyText(text);
-      if(parsed!==null&&(text.includes(',')||/^\s*(?:R\$\s*)?\d+\s*$/.test(text))){
-        e.preventDefault();input.value=centsDisplay(String(Math.round(parsed*100)),prefix);
-        input.dispatchEvent(new Event('input',{bubbles:true}));
+    if(input.type==='number')input.type='text';
+    input.dataset.moneyMask='1';input.dataset.moneyPrefix=prefix?'1':'0';input.inputMode='decimal';
+    const display=(digits,caret)=>{
+      const clean=moneyDigits(digits),pre=input.dataset.moneyPrefix==='1'?'R$ ':'';
+      input.value=pre+moneyFmtCents(clean);
+      if(document.activeElement===input){
+        if(caret===undefined){input.setSelectionRange(input.value.length,input.value.length);return}
+        const positions=[];
+        for(let i=pre.length;i<input.value.length;i++)if(/\d/.test(input.value[i]))positions.push(i+1);
+        const pos=caret<=0?pre.length:(positions[Math.min(caret,positions.length)-1]??input.value.length);
+        input.setSelectionRange(pos,pos);
       }
+    };
+    input.addEventListener('focus',()=>{display(String(Math.round((parseMoneyText(input.value)||0)*100)));input.select()});
+    input.addEventListener('beforeinput',e=>{
+      const op=e.inputType||'';
+      if(!['insertText','deleteContentBackward','deleteContentForward'].includes(op)||e.isComposing)return;
+      if(op==='insertText'&&!/^\d+$/.test(e.data||''))return;
+      e.preventDefault();
+      const value=input.value,st=input.selectionStart??value.length,en=input.selectionEnd??st;
+      let digits=value.replace(/\D/g,''),a=(value.slice(0,st).match(/\d/g)||[]).length,b=(value.slice(0,en).match(/\d/g)||[]).length;
+      if(st===0&&en===value.length){digits='';a=b=0}
+      if(op==='insertText'){digits=digits.slice(0,a)+e.data+digits.slice(b);a+=e.data.length}
+      else{if(a===b){if(op==='deleteContentBackward')a=Math.max(0,a-1);else b=Math.min(digits.length,b+1)}digits=digits.slice(0,a)+digits.slice(b)}
+      display(digits,Math.max(a,3));
+      input.dataset.maskBusy='1';input.dispatchEvent(new Event('input',{bubbles:true}));delete input.dataset.maskBusy;
     });
+    input.addEventListener('input',()=>{if(input.dataset.maskBusy==='1')return;display(input.value.replace(/\D/g,''))});
+    input.addEventListener('paste',e=>{const amount=parseMoneyText(e.clipboardData?.getData('text')||'');if(amount===null)return;e.preventDefault();display(String(Math.round(amount*100)));input.dataset.maskBusy='1';input.dispatchEvent(new Event('input',{bubbles:true}));delete input.dataset.maskBusy});
   }
   function bindInlineCardEditors(tree){
     tree.querySelectorAll('[data-inline]').forEach(input=>{
@@ -545,8 +728,7 @@
           // Trocar R$ / % conserva o valor recebido, quando ha uma base valida.
           const own=baseAmount(n.id);
           if(input.value==='percent'){
-            const basis=n.base==='root'?rootFor(n):n.parentId;
-            const base=getAmount(basis);
+            const base=getAmount(n.parentId);
             if(base<=0&&own>.004){
               toast('Base zerada: informe um valor na origem antes de usar %.');
               input.value=n.mode;return;
@@ -564,7 +746,7 @@
       input.addEventListener('focus',()=>{
         if(input.dataset.inline==='money'){
           const n=node(input.closest('[data-node]')?.dataset.node);
-          if(n)input.value=centsDisplay(String(Math.round(getAmount(n.id)*100)),true);
+          if(n)input.value=new Intl.NumberFormat('pt-BR',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2}).format(getAmount(n.id));
         }
         input.select();
       });
@@ -573,14 +755,21 @@
         if(e.key==='Enter'){e.preventDefault();input.blur()}
         else if(e.key==='Escape'){e.preventDefault();input.dataset.cancelled='1';input.blur()}
       });
-      if(input.dataset.inline==='money')attachCentsMask(input,true);
+      if(input.dataset.inline==='money')moneyMask(input,true);
       input.addEventListener('blur',()=>cardEditCommit(input));
     });
   }
 
+  function edgeCollapseState(n){
+    if(n?.collapsed){
+      n.collapsedEdges=[...new Set([...(n.collapsedEdges||[]),...(n.children||[])])];
+      n.collapsed=false;
+    }
+    return n?.collapsedEdges||[];
+  }
   function nodeHtml(id){
     const n=node(id);if(!n)return '';
-    const amount=getAmount(id),free=getFree(n),hasChildren=n.children.length>0,childrenOpen=!n.collapsed&&n.children.some(child=>!(n.collapsedEdges||[]).includes(child));
+    const amount=getAmount(id),free=getFree(n),hasChildren=n.children.length>0,childrenOpen=hasChildren&&n.children.some(child=>!edgeCollapseState(n).includes(child));
     const totalIncoming=incoming(id).length;
     const linkTooltip=totalIncoming?` · Recebe também de ${incoming(id).map(l=>node(l.from)?.title||'outra caixa').join(', ')}`:'';
     const kind=isRoot(n)?'<span class="node-type">Origem</span>':`<span class="node-inline-type">
@@ -589,10 +778,11 @@
         <option value="percent" ${n.mode==='percent'?'selected':''}>%</option><option value="fixed" ${n.mode==='fixed'?'selected':''}>Fixo</option>
       </select></span></span>`;
     const card=`<article tabindex="0" data-node="${escape(id)}" aria-label="Caixa ${escape(n.title)}: Ctrl ou Shift com clique para selecionar vários; arraste pela borda para mover" class="node ${selectedIds.has(id)?'selected':''} ${selectedIds.size>1&&selectedIds.has(id)?'multi-selected':''} ${free<-.005?'error':''} ${linkStep===2&&linkingFrom===id?'node-source':''} ${linkStep===2&&linkingFrom!==id?'node-candidate':''} ${linkStep===1?'node-candidate':''}" style="--node-color:${escape(n.color)}" title="${escape(n.title+linkTooltip)} · Edite os campos diretamente ou arraste a caixa">
-      <span class="node-drag-grip" title="Arrastar caixa ou grupo selecionado" aria-hidden="true">⋮⋮</span><div class="node-top"><input type="text" class="node-label node-inline-title" data-inline="title" value="${escape(n.title)}" maxlength="100" spellcheck="false" title="Clique para renomear" aria-label="Título da caixa" />${kind}</div>
+      <button class="node-delete" type="button" data-delete="${escape(id)}" title="Excluir ${escape(n.title)}" aria-label="Excluir ${escape(n.title)}">×</button>
+       <span class="node-drag-grip" title="Arrastar caixa ou grupo selecionado" aria-hidden="true"><svg viewBox="0 0 18 24" xmlns="http://www.w3.org/2000/svg" focusable="false"><g fill="currentColor"><circle cx="5" cy="6" r="2"/><circle cx="13" cy="6" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="13" cy="18" r="2"/></g></svg></span><div class="node-top"><input type="text" class="node-label node-inline-title" data-inline="title" value="${escape(n.title)}" maxlength="100" spellcheck="false" title="Clique para renomear" aria-label="Título da caixa" />${kind}</div>
       <div class="node-main"><input type="text" class="node-value node-inline-money" data-inline="money" value="${escape(fmt(amount))}" inputmode="decimal" maxlength="28" autocomplete="off" spellcheck="false" title="Clique para editar o valor em reais" aria-label="Valor de ${escape(n.title)}" /><div class="node-actions">${totalIncoming?`<span class="link-mark" title="${totalIncoming} ligação(ões) recebida(s)">⇠${totalIncoming}</span>`:''}${!isRoot(n)&&activeFocus()!==id?`<button class="tiny-btn focus-node" data-focus="${escape(id)}" title="Focar nesta caixa" aria-label="Focar em ${escape(n.title)}">⤢</button>`:''}<button class="tiny-btn cta" data-add="${escape(id)}" title="Nova distribuição" aria-label="Nova distribuição de ${escape(n.title)}">＋</button></div></div>
     </article>`;
-    return `<div class="branch">${card}${childrenOpen?`<div class="child-list">${n.children.filter(child=>!(n.collapsedEdges||[]).includes(child)).map(nodeHtml).join('')}</div>`:''}</div>`;
+    return `<div class="branch">${card}${childrenOpen?`<div class="child-list">${n.children.filter(child=>!edgeCollapseState(n).includes(child)).map(nodeHtml).join('')}</div>`:''}</div>`;
   }
   function refreshSelectionUI(){
     const visible=new Set([...$('tree').querySelectorAll('.node')].map(el=>el.dataset.node));
@@ -604,7 +794,7 @@
       el.classList.toggle('multi-selected',active&&selectedIds.size>1);
       el.setAttribute('aria-selected',String(active));
     });
-    renderProperties();updateToolbar();
+    renderSummary();renderProperties();updateToolbar();
   }
   function selectNodes(ids){
     selectedIds=new Set(ids.filter(id=>!!node(id)));
@@ -649,6 +839,7 @@
       bindInlineCardEditors(tree);
       tree.querySelectorAll('[data-add]').forEach(button=>button.onclick=e=>{e.stopPropagation();cancelLink();addDistribution(button.dataset.add)});
       tree.querySelectorAll('[data-focus]').forEach(button=>button.onclick=e=>{e.stopPropagation();focusOn(button.dataset.focus)});
+      tree.querySelectorAll('[data-delete]').forEach(button=>button.onclick=e=>{e.stopPropagation();removeNode(button.dataset.delete)});
       // Recolher/expandir aparece perto da saída das conexões (fora dos cards).
     }
     $('world').style.zoom=zoom+'%';requestAnimationFrame(()=>{applyManualPositions();drawLines()});
@@ -1021,13 +1212,6 @@
     const a=rects.get(edge.from),b=rects.get(edge.to);
     if(!a||!b)return null;
     const ideal=portChoice(a,b),previous=connectionPorts.get(edge.key);
-    // Uma ligação perfeitamente reta entre as faces preferidas já é ótima.
-    // Evita executar busca exaustiva desnecessária em cards alinhados.
-    const straight=connectedPath(edge,rects,ideal.from,ideal.to,ideal.fi,ideal.ti);
-    if(straight?.path?.length===2 &&
-       (close(straight.path[0].x,straight.path[1].x)||close(straight.path[0].y,straight.path[1].y)) &&
-       (!respectPortReservations || (!portTaken(edge.from,straight.fromSide,straight.f)&&
-         !portTaken(edge.to,straight.toSide,straight.t))))return straight;
     const sides=['bottom','top','left','right'];
     const options=[];
     for(const fromSide of sides)for(const fi of portIndices(fromSide)){
@@ -1074,9 +1258,14 @@
     const preferred=bestCleanByEntry||bestByEntry;
     const alternate=bestClean||best;
     if(!preferred)return alternate;
-    // Exceção aprovada: quando manter a face de chegada exigir uma volta
-    // claramente excessiva, permitir a melhor entrada alternativa.
-    if(alternate&&lengthOf(preferred.path)>lengthOf(alternate.path)*1.5+60)return alternate;
+    // A chegada preferida permanece quando o trajeto é simples. Se impor
+    // cotovelos e desvios desnecessários, adotar a entrada alternativa limpa.
+    // Isto vale nas duas direções e preserva as margens e a base da seta.
+    if(alternate){
+      const excess=lengthOf(preferred.path)-lengthOf(alternate.path);
+      if((excess>25&&preferred.path.length>alternate.path.length)||
+         lengthOf(preferred.path)>lengthOf(alternate.path)*1.5+60)return alternate;
+    }
     return preferred;
 
   }
@@ -1117,6 +1306,41 @@
       if(group.length<2)continue;
       // Um mesmo segmento pode terminar em Y diferentes para cada filho.
       // Compartilhar até a primeira derivação, mesmo sem vértices iguais.
+      // Bifurcação central na horizontal ou na vertical quando um dos
+      // destinos está alinhado à origem e o tronco é um único segmento.
+      const straight=group.find(g=>g.pts.length===2&&g.length>=65);
+      if(straight&&group.length>=2){
+        const [a,b]=straight.pts;
+        const horizontal=close(a.y,b.y),vertical=close(a.x,b.x);
+        const mid=xy((a.x+b.x)/2,(a.y+b.y)/2);
+        if(horizontal||vertical){
+          const arms=new Map([[straight.edge.key,[mid,b]]]);
+          let valid=true;
+          for(const other of group){
+            if(other===straight)continue;
+            const end=other.pts.at(-1),pre=other.pts.at(-2);
+            if(horizontal?Math.abs(end.y-mid.y)<12:Math.abs(end.x-mid.x)<12){valid=false;break}
+            const obstacles=expanded(rects,ROUTE_GAP).filter(box=>{
+              const source=rects.get(straight.edge.from),dest=rects.get(other.edge.to);
+              return ![source,dest].some(r=>r&&close(box.left,r.left-ROUTE_GAP)&&close(box.top,r.top-ROUTE_GAP));
+            });
+            const corner=horizontal?xy(mid.x,end.y):xy(end.x,mid.y);
+            let arm=simplifyPath([mid,corner,end]);
+            if(!safePolyline(arm,obstacles)||!noMicroBends(arm)){
+              const leg=findRoute(mid,pre,obstacles);
+              if(!leg){valid=false;break}
+              arm=simplifyPath([...leg,end]);
+            }
+            if(arm.length<2||!safePolyline(arm,obstacles)||!noMicroBends(arm)){valid=false;break}
+            arms.set(other.edge.key,arm);
+          }
+          if(valid){
+            sharedTrunks.push({from:straight.edge.from,points:[a,mid],edges:group.map(g=>g.edge.key)});
+            for(const [key,points] of arms)sharedArms.set(key,points);
+            continue;
+          }
+        }
+      }
       const common=Math.min(...group.map(g=>g.length));
       if(common<10)continue;
       const origin=group[0].pts[0],q=group[0].pts[1];
@@ -1135,69 +1359,6 @@
       if(!valid)continue;
       sharedTrunks.push({from:group[0].edge.from,points:[origin,end],edges:group.map(g=>g.edge.key)});
       for(const [key,arm] of arms)sharedArms.set(key,arm);
-    }
-  }
-  // A bifurcação de um segmento reto é sempre seu ponto médio. O ramo
-  // perpendicular é aceito somente se permanecer ortogonal e livre de cards.
-  function centerSharedBifurcations(edges,rects){
-    const groups=new Map();
-    for(const edge of edges.filter(e=>e.kind==='related')){
-      if(!groups.has(edge.from))groups.set(edge.from,[]);
-      groups.get(edge.from).push(edge);
-    }
-    const boxes=expanded(rects,6);
-    for(const siblings of groups.values()){
-      // Selecionar como referência a ligação realmente reta entre os dois cards.
-      // O segmento já é independente do número de ramificações.
-      const mains=siblings.filter(e=>{
-        const path=routeById.get(e.key);
-        return path?.length===2&&lengthOf(path)>=70;
-      }).sort((a,b)=>lengthOf(routeById.get(b.key))-lengthOf(routeById.get(a.key)));
-      let completed=false;
-      for(const main of mains){
-        if(completed)break;
-        const primary=routeById.get(main.key),[a,b]=primary;
-        const h=close(a.y,b.y),v=close(a.x,b.x);
-        if(!h&&!v)continue;
-        const mid=xy((a.x+b.x)/2,(a.y+b.y)/2);
-        const branchRoutes=[];
-        for(const sibling of siblings){
-          if(sibling.key===main.key)continue;
-          const original=routeById.get(sibling.key);
-          if(!original?.length||!close(a.x,original[0].x)||!close(a.y,original[0].y))continue;
-          const end=original.at(-1);
-          // A derivação deve começar perpendicular à linha principal.
-          const corner=h?xy(mid.x,end.y):xy(end.x,mid.y);
-          if(close(mid.x,corner.x)&&close(mid.y,corner.y))continue;
-          const newRoute=simplifyPath([mid,corner,end]);
-          if(newRoute.length<2||!noMicroBends(newRoute))continue;
-          const protectedBoxes=boxes.filter(box=>{
-            // Permitido tocar apenas o contorno das caixas nas pontas.
-            const src=rects.get(sibling.from),dst=rects.get(sibling.to);
-            return ![src,dst].some(r=>r&&Math.abs(box.left-(r.left-6))<.1&&Math.abs(box.top-(r.top-6))<.1);
-          });
-          if(!safePolyline(newRoute,protectedBoxes))continue;
-          // O caminho completo precisa alcançar o mesmo destino e não cruzar obstáculos.
-          branchRoutes.push([sibling.key,newRoute]);
-        }
-        if(!branchRoutes.length)continue;
-        const keys=new Set([main.key,...branchRoutes.map(x=>x[0])]);
-        // Não misturar com troncos compartilhados calculados antes da
-        // centralização. Outros troncos, independentes, são mantidos.
-        for(let i=sharedTrunks.length-1;i>=0;i--){
-          const trunk=sharedTrunks[i];
-          if(trunk.edges.some(k=>keys.has(k))){
-            for(const k of trunk.edges)sharedArms.delete(k);
-            sharedTrunks.splice(i,1);
-          }
-        }
-        // Novo tronco: comprimento da origem ao meio, independentemente
-        // de orientação. Os ramos continuam a partir do meio.
-        sharedTrunks.push({from:main.from,points:[a,mid],edges:[...keys]});
-        sharedArms.set(main.key,[mid,b]);
-        for(const [key,path] of branchRoutes)sharedArms.set(key,path);
-        completed=true;
-      }
     }
   }
   function planLinks(rects){
@@ -1224,7 +1385,6 @@
       connectionPorts.set(edge.key,{fromSide:chosen.fromSide,toSide:chosen.toSide,fi:chosen.fi,ti:chosen.ti});
     }
     collectSharedTrunks(edges,rects);
-    centerSharedBifurcations(edges,rects);
     const alive=new Set(edges.map(e=>e.key));
     for(const key of connectionPorts.keys())if(!alive.has(key))connectionPorts.delete(key);
     return edges;
@@ -1271,66 +1431,51 @@
     snapshot();n.collapsed=!n.collapsed;save();renderCanvas();
     toast(n.collapsed?'Distribuições recolhidas':'Distribuições expandidas');
   }
-  function toggleEdgeBranch(parentId,childId){
-    const parent=node(parentId);
-    if(!parent?.children?.includes(childId))return;
+  function toggleBranchEdge(parentId,childId){
+    const n=node(parentId);
+    if(!n?.children?.includes(childId))return;
+    const old=new Set(edgeCollapseState(n));
     snapshot();
-    const closed=new Set(parent.collapsed?parent.children:(parent.collapsedEdges||[]));
-    const wasClosed=closed.has(childId);
-    if(wasClosed)closed.delete(childId);else closed.add(childId);
-    parent.collapsed=false;
-    parent.collapsedEdges=[...closed];
+    old.has(childId)?old.delete(childId):old.add(childId);
+    n.collapsedEdges=[...old];
     save();renderCanvas();
-    toast(wasClosed?'Ramificação expandida':'Ramificação recolhida');
+    toast(old.has(childId)?'Ramificação recolhida':'Ramificação expandida');
   }
-  const branchControlAnchors=new Map();
   function renderBranchControls(rects){
     const holder=$('branch-controls');holder.replaceChildren();
     rects.forEach((r,id)=>{
       const n=node(id);if(!n?.children?.length)return;
+      const closed=new Set(edgeCollapseState(n));
       n.children.forEach((child,i)=>{
-        const closed=(n.collapsedEdges||[]).includes(child)||n.collapsed;
-        const key=`parent:${id}→${child}`;
-        const points=sharedArms.get(key)||routeById.get(key);
         let x,y;
-        if(points?.length>1){
-          const a=points[0],b=points[1];
-          const distance=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);
-          const offset=Math.min(distance/2,Math.max(16,Math.min(distance-8,24)));
-          x=a.x+Math.sign(b.x-a.x)*offset;y=a.y+Math.sign(b.y-a.y)*offset;
-          branchControlAnchors.set(`${id}→${child}`,{dx:x-r.left,dy:y-r.top});
+        const pts=routeById.get('parent:'+id+'→'+child);
+        if(pts?.length>1&&!closed.has(child)){
+          let a=pts[0],b=pts[1],len=Math.hypot(b.x-a.x,b.y-a.y);
+          let delta=Math.min(Math.max(22+i*34,22),Math.max(12,len-8));
+          if(len<20&&pts.length>2){
+            a=pts[1];b=pts[2];len=Math.hypot(b.x-a.x,b.y-a.y);
+            delta=Math.min(18+i*15,Math.max(0,len-8));
+          }
+          x=a.x+(b.x-a.x)*(len?delta/len:0);
+          y=a.y+(b.y-a.y)*(len?delta/len:0);
         }else{
-          // Ao recolher, preservar a posição do controle em relação ao card,
-          // inclusive para saídas laterais e superiores.
-          const prior=branchControlAnchors.get(`${id}→${child}`);
-          if(prior){x=r.left+prior.dx;y=r.top+prior.dy}
-          else{
-            const fraction=(i+1)/(n.children.length+1);
-            x=r.left+20+Math.max(16,r.width-40)*fraction;y=r.bottom+21;
-          }
+          const span=Math.max(60,r.width-40);
+          x=r.left+20+span*(i+1)/(n.children.length+1);
+          y=r.bottom+22+(i%2)*30;
         }
-        // Evitar que vários controles coincidam na mesma saída.
-        const occupied=[...holder.children].map(el=>({x:parseFloat(el.style.left)+18,y:parseFloat(el.style.top)+18}));
-        if(occupied.some(pt=>Math.hypot(pt.x-x,pt.y-y)<28)){
-          const original={x,y};
-          for(let k=1;k<=12;k++){
-            const sign=k%2?1:-1, step=Math.ceil(k/2)*32;
-            const px=original.x+(points?.length>1&&Math.abs(points[1].x-points[0].x)>1?sign*step:0);
-            const py=original.y+(points?.length>1&&Math.abs(points[1].y-points[0].y)>1?sign*step:0);
-            if(!occupied.some(pt=>Math.hypot(pt.x-px,pt.y-py)<28)){
-              x=px;y=py;break;
-            }
-          }
+        for(let k=0;k<6;k++){
+          if(![...holder.children].some(el=>Math.hypot(parseFloat(el.style.left)+18-x,parseFloat(el.style.top)+18-y)<32))break;
+          x+=20;y+=(k%2?13:-13);
         }
-        const button=document.createElement('button');
-        button.type='button';button.className='branch-toggle'+(closed?' is-collapsed':'');
+        const hidden=closed.has(child),button=document.createElement('button');
+        button.type='button';button.className='branch-toggle'+(hidden?' is-collapsed':'');
         button.dataset.collapse=id;button.dataset.child=child;
         button.style.left=(x-18)+'px';button.style.top=(y-18)+'px';
-        const label=(closed?'Expandir':'Recolher')+' ramificação '+(node(child)?.title||'')+' de '+n.title;
+        const label=(hidden?'Expandir':'Recolher')+' '+(node(child)?.title||'distribuição')+' de '+n.title;
         button.title=label;button.setAttribute('aria-label',label);
-        button.setAttribute('aria-expanded',String(!closed));
-        const glyph=document.createElement('span');glyph.className='toggle-glyph';glyph.textContent=closed?'▸':'−';
-        button.append(glyph);button.addEventListener('click',()=>toggleEdgeBranch(id,child));
+        button.setAttribute('aria-expanded',String(!hidden));
+        const glyph=document.createElement('span');glyph.className='toggle-glyph';glyph.textContent=hidden?'▸':'−';
+        button.append(glyph);button.addEventListener('click',()=>toggleBranchEdge(id,child));
         holder.append(button);
       });
     });
@@ -1738,24 +1883,30 @@
     $('world').querySelector(`[data-node="${CSS.escape(id)}"]`)?.focus();
   }
   function renderSummary(){
-    const t=tab(),f=activeFocus(),focusNode=f?node(f):null;
-    const total=f?getAmount(f):t.roots.reduce((sum,id)=>sum+clamp(node(id)?.amount),0);
-    // Contar apenas deduções do nível em foco, sem duplicar repasses internos.
-    const committed=f?childrenTotal(focusNode)+outgoingTotal(f):t.roots.reduce((sum,id)=>sum+childrenTotal(node(id))+outgoingTotal(id),0);
-    $('summary-scope').textContent=f?'Neste foco':'Esta aba';
-    $('total-title').textContent=f?'Valor da caixa em foco':'Valor inicial';
-    $('summary-focus').hidden=!f;
-    $('summary-focus').textContent=f?`Origem visual: ${focusNode.title} · parte da mesma aba`:'';
+    const t=tab();
+    const selected=selectedId&&selectedIds.has(selectedId)?node(selectedId):null;
+    // Sem seleção: totais da aba; com seleção: apenas o dinheiro recebido
+    // pela caixa e o que foi distribuído diretamente a partir dela.
+    const total=selected?getAmount(selected.id):t.roots.reduce((sum,id)=>sum+clamp(node(id)?.amount),0);
+    const committed=selected?childrenTotal(selected)+outgoingTotal(selected.id):t.roots.reduce((sum,id)=>sum+childrenTotal(node(id))+outgoingTotal(id),0);
+    $('summary-scope').textContent=selected?(selectedIds.size>1?'Caixa ativa':'Esta caixa'):'Esta aba';
+    $('total-title').textContent=selected?selected.title:'Valor inicial';
+    $('summary-focus').hidden=true;
+    $('summary-focus').textContent='';
     const free=total-committed,pct=total>0?committed/total*100:0;
-    const singleOrigin=!f&&t.roots.length===1;
+    const singleOrigin=!selected&&t.roots.length===1;
+    const showTotalRow=!!selected||t.roots.length>1;
+    $('summary-total-row').classList.toggle('multi',showTotalRow);
+    $('summary-total-label').hidden=!showTotalRow;
+    $('summary-total-label').textContent=selected?'Valor da caixa':'Total das origens';
     const totalInput=$('total');
     totalInput.readOnly=!singleOrigin;
     totalInput.dataset.originId=singleOrigin?t.roots[0]:'';
-    totalInput.title=f?'Valor calculado desta caixa':t.roots.length>1?'Soma das origens; altere os valores individuais abaixo':singleOrigin?'Clique e digite o novo valor inicial':'Crie uma origem para começar';
-    totalInput.setAttribute('aria-label',singleOrigin?'Valor inicial da origem, editável diretamente':f?'Valor calculado da caixa em foco':'Total das origens');
+    totalInput.title=selected?'Valor recebido por esta caixa':t.roots.length>1?'Soma das origens; altere os valores individuais acima':singleOrigin?'Clique e digite o novo valor inicial':'Crie uma origem para começar';
+    totalInput.setAttribute('aria-label',selected?'Valor recebido pela caixa selecionada':singleOrigin?'Valor inicial da origem, editável diretamente':'Total das origens');
     if(document.activeElement!==totalInput) totalInput.value=fmt(total);
     const originList=$('summary-origin-list');
-    originList.hidden=!!f||t.roots.length<=1;
+    originList.hidden=!!selected||t.roots.length<=1;
     if(!originList.hidden){
       const activeOrigin=document.activeElement?.matches?.('.origin-money-input')?document.activeElement.dataset.originId:null;
       if(!activeOrigin){
@@ -1768,9 +1919,16 @@
     $('committed').textContent=fmt(committed);
     $('available').textContent=fmt(free);$('available').style.color=free<0?'#ba4141':'#24624c';
     $('track-fill').style.width=Math.max(0,Math.min(100,pct))+'%';$('track-fill').style.background=free<0?'#b93334':'#202328';
-    $('percent-committed').textContent=`${Math.round(pct)}% distribuído`;
-    $('percent-free').textContent=`${Math.round(100-pct)}% livre`;
-    $('summary-note').textContent=free<0?'Atenção: o valor distribuído é maior que o disponível.':f?'Este resumo mostra apenas a caixa em foco. O valor continua pertencendo à distribuição principal.':'Saldo livre nas origens. Distribuições internas não são descontadas duas vezes.';
+    // Arredondar a décimos como partes complementares: sempre somam 100%.
+    const usedTenths=Math.round(pct*10);
+    const displayPercent=t=>((t/10).toLocaleString('pt-BR',{maximumFractionDigits:1}))+'%';
+    $('percent-committed').textContent=displayPercent(usedTenths)+' comprometido';
+    $('percent-free').textContent=displayPercent(1000-usedTenths)+' livre';
+    $('balance-track').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));
+    $('balance-track').setAttribute('aria-valuetext',displayPercent(usedTenths)+' comprometido; '+displayPercent(1000-usedTenths)+' livre');
+    const note=$('summary-note');
+    note.hidden=free>=0;
+    note.textContent=free<0?'Atenção: o valor distribuído é maior que o disponível.':'';
   }
   // Aceita valores em reais ("R$ 100.000,00"), com vírgula decimal ou apenas números.
   // Não transforma uma digitação inválida em zero silenciosamente.
@@ -1794,7 +1952,7 @@
     const id=input.dataset.originId,n=node(id);
     if(!n||!isRoot(n))return;
     input.dataset.originalAmount=String(clamp(n.amount));
-    input.value=centsDisplay(String(Math.round(clamp(n.amount)*100)),true);
+    input.value=moneyFromAmount(clamp(n.amount));
     input.select();
   }
   function editAmountBlur(input){
@@ -1814,11 +1972,11 @@
   }
   const totalField=$('total');
   totalField.addEventListener('focus',()=>editAmountFocus(totalField));
-  attachCentsMask(totalField,true);
+  moneyMask(totalField,false);
   totalField.addEventListener('blur',()=>editAmountBlur(totalField));
   totalField.addEventListener('keydown',editAmountKeydown);
   const originFields=$('summary-origin-list');
-  originFields.addEventListener('focusin',e=>{if(e.target.matches('.origin-money-input')){editAmountFocus(e.target);attachCentsMask(e.target,true)}});
+  originFields.addEventListener('focusin',e=>{if(e.target.matches('.origin-money-input')){editAmountFocus(e.target);moneyMask(e.target,false)}});
   originFields.addEventListener('focusout',e=>{if(e.target.matches('.origin-money-input'))editAmountBlur(e.target)});
   originFields.addEventListener('keydown',e=>{if(e.target.matches('.origin-money-input'))editAmountKeydown(e)});
   function propField(name,value,key,type='text'){
@@ -1835,26 +1993,19 @@
     if(!n){out.innerHTML='<div class="properties-empty"><span class="illus">▧</span>Edite nome, valor e percentual diretamente nas caixas. Selecione uma caixa para ver cálculos e configurações avançadas.</div>';return}
     const root=isRoot(n),ins=incoming(n.id),outs=outgoing(n.id);
     const connectionHtml=ins.map(link=>`<div class="connection-item" data-link-item="${escape(link.id)}"><div class="conn-title">⇢ De: ${escape(node(link.from)?.title||'Origem não encontrada')}</div>
-      <div class="connection-controls"><select data-link-mode="${escape(link.id)}" aria-label="Tipo de interligação"><option value="fixed" ${link.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${link.mode==='percent'?'selected':''}>%</option></select><input type="${link.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" data-link-value="${escape(link.id)}" aria-label="${link.mode==='fixed'?'Valor da conexão em reais':'Percentual da conexão'}" value="${link.mode==='fixed'?centsDisplay(String(Math.round(num(link.amount)*100)),true):num(link.percent)}"><button type="button" data-link-remove="${escape(link.id)}" title="Excluir interligação" aria-label="Excluir interligação">×</button></div>
+      <div class="connection-controls"><select data-link-mode="${escape(link.id)}" aria-label="Tipo de interligação"><option value="fixed" ${link.mode==='fixed'?'selected':''}>Fixo</option><option value="percent" ${link.mode==='percent'?'selected':''}>%</option></select><input type="${link.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" data-link-value="${escape(link.id)}" aria-label="${link.mode==='fixed'?'Valor da conexão em reais':'Percentual da conexão'}" value="${link.mode==='fixed'?moneyFromAmount(link.amount):num(link.percent)}"><button type="button" data-link-remove="${escape(link.id)}" title="Excluir interligação" aria-label="Excluir interligação">×</button></div>
       <div class="subhint" style="font-size:10px;color:#89919b;margin-top:6px">Envia ${fmt(linkAmount(link))} para esta caixa</div></div>`).join('');
     out.innerHTML=`
       ${propField('Título',n.title,'title')}
       <div class="field"><label for="edit-${root||n.mode==='fixed'?'amount':'percent'}">Valor da caixa</label><div class="calc-combined">
-        <input id="edit-${root||n.mode==='fixed'?'amount':'percent'}" data-edit="${root||n.mode==='fixed'?'amount':'percent'}" type="${root||n.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" value="${escape(root||n.mode==='fixed'?centsDisplay(String(Math.round(num(n.amount)*100)),true):n.percent)}" />
+        <input id="edit-${root||n.mode==='fixed'?'amount':'percent'}" data-edit="${root||n.mode==='fixed'?'amount':'percent'}" type="${root||n.mode==='fixed'?'text':'number'}" inputmode="decimal" min="0" step="any" value="${escape(root||n.mode==='fixed'?moneyFromAmount(n.amount):n.percent)}" />
         ${root?'<span class="fixed-unit">R$</span>':`<select id="edit-mode" data-edit="mode" aria-label="Unidade do valor"><option value="fixed" ${n.mode==='fixed'?'selected':''}>R$</option><option value="percent" ${n.mode==='percent'?'selected':''}>%</option></select>`}
       </div></div>
-      ${!root&&n.mode==='percent'?`<div class="field"><label for="edit-base">Calculado sobre</label><select id="edit-base" data-edit="base"><option value="parent" ${n.base==='parent'?'selected':''}>Caixa de origem (${escape(node(n.parentId)?.title||'')})</option><option value="root" ${n.base==='root'?'selected':''}>Valor inicial (${escape(node(rootFor(n))?.title||'')})</option></select></div>`:''}
       <div class="field property-colors"><label>Cor</label><div class="colors">${COLORS.map(c=>`<button type="button" class="color ${c===n.color?'active':''}" data-color="${c}" style="background:${c}" title="Escolher cor" aria-label="Escolher cor ${c}"></button>`).join('')}</div></div>
-      <div class="property-values" aria-label="Valores da caixa">
-        <div class="pv"><span>Recebido</span><strong>${fmt(getAmount(n.id))}</strong></div>
-        <div class="pv"><span>Distribuído</span><strong>${fmt(childrenTotal(n)+outgoingTotal(n.id))}</strong></div>
-        <div class="pv"><span>Disponível</span><strong style="color:${getFree(n)<0?'#b93334':'#24624c'}">${fmt(getFree(n))}</strong></div>
-      </div>
       ${ins.length?`<div class="field"><label>Entradas de outras caixas</label><div class="connection-list">${connectionHtml}</div></div>`:''}
       ${outs.length?`<div class="field"><label>Conexões de saída</label>${outs.map(l=>`<div class="subhint" style="margin:7px 0;font-size:11px;color:#697485">⇢ ${escape(node(l.to)?.title||'Caixa')} · ${fmt(linkAmount(l))}</div>`).join('')}</div>`:''}
-      ${visualPosition(n)?`<div class="field"><button type="button" class="btn small" id="reset-position" title="Retornar ao recuo vertical padrão">↳ Voltar ao alinhamento automático</button></div>`: ''}
       <div class="row-actions"><button type="button" class="btn small" id="prop-add">↓ Distribuir +</button><button type="button" class="danger" id="prop-remove">${root?'Apagar origem':'Excluir caixa'}</button></div>`;
-    out.querySelectorAll('[data-edit="amount"]').forEach(input=>attachCentsMask(input,true));
+    out.querySelectorAll('[data-edit="amount"]').forEach(input=>moneyMask(input,false));
     out.querySelectorAll('[data-edit]').forEach(input=>{
       let old=null;
       input.addEventListener('focus',()=>{old=JSON.stringify(state)});
@@ -1876,8 +2027,8 @@
       snapshot();link.mode=select.value;save();render();
     });
     out.querySelectorAll('[data-link-value]').forEach(input=>{
-      const link=tab().links.find(l=>l.id===input.dataset.linkValue);
-      if(link?.mode==='fixed')attachCentsMask(input,true);
+      const linkInit=tab().links.find(l=>l.id===input.dataset.linkValue);
+      if(linkInit?.mode==='fixed')moneyMask(input,false);
       let old=null;
       input.addEventListener('focus',()=>{old=JSON.stringify(state)});
       input.addEventListener('input',()=>{
@@ -1894,7 +2045,6 @@
       snapshot();tab().links=tab().links.filter(l=>l.id!==button.dataset.linkRemove);
       save();render();toast('Interligação removida');
     });
-    if($('reset-position'))$('reset-position').onclick=()=>{snapshot();clearVisualPosition(n);save();render();toast('Alinhamento automático restaurado')};
     $('prop-add').onclick=()=>{cancelLink();addDistribution(n.id)};
     $('prop-remove').onclick=()=>removeNode(n.id);
   }
@@ -1914,7 +2064,7 @@
   }
   function addOrigin(){
     snapshot();const t=tab(),id=uid();
-    t.nodes[id]={id,title:`Nova origem ${t.roots.length+1}`,parentId:null,mode:'fixed',amount:0,percent:0,base:'parent',color:COLORS[0],collapsed:false,children:[]};
+    t.nodes[id]={id,title:`Nova origem ${t.roots.length+1}`,parentId:null,mode:'fixed',amount:0,percent:0,color:COLORS[0],collapsed:false,children:[]};
     t.roots.push(id);if(!t.rootId)t.rootId=id;selectedId=id;selectedIds=new Set([id]);cancelLink();
     if(activeFocus()){tab().focusId=null;toast('Nova origem criada na visualização completa')}
     save();render();focusCardTitle(id);toast('Nova origem criada · você pode criar quantas quiser');
@@ -1922,7 +2072,7 @@
   function addDistribution(parentId){
     const parent=node(parentId);if(!parent)return;
     snapshot();const id=uid();
-    tab().nodes[id]={id,title:'Nova distribuição',parentId,mode:'percent',amount:0,percent:0,base:'parent',color:COLORS[1],collapsed:false,children:[]};
+    tab().nodes[id]={id,title:'Nova distribuição',parentId,mode:'percent',amount:0,percent:0,color:COLORS[1],collapsed:false,children:[]};
     parent.children.push(id);parent.collapsed=false;selectedId=id;selectedIds=new Set([id]);save();render();focusCardTitle(id);toast('Distribuição criada');
   }
   function reachable(start,target,visited=new Set()){
@@ -1945,7 +2095,10 @@
   }
   function removeNode(id){
     const n=node(id);if(!n)return;
-    if(n.children.length&&!confirm(`Excluir "${n.title}" e todas as distribuições abaixo dela?`))return;
+    const description=n.children.length
+      ? `Excluir "${n.title}" e todas as distribuições abaixo dela? As ligações associadas também serão removidas.`
+      : `Excluir "${n.title}"? As ligações associadas também serão removidas.`;
+    if(!confirm(description))return;
     snapshot();const toDelete=new Set();
     function descend(x){toDelete.add(x);(node(x)?.children||[]).forEach(descend)}
     descend(id);tab().links=tab().links.filter(l=>!toDelete.has(l.from)&&!toDelete.has(l.to));
@@ -1962,84 +2115,435 @@
   $('focus-back').onclick=focusBack;
   $('focus-all').onclick=focusAll;
   $('undo').onclick=()=>restore('undo');$('redo').onclick=()=>restore('redo');
-  $('zoom-out').onclick=()=>{zoom=Math.max(60,zoom-10);renderCanvas();updateToolbar()};
+  $('zoom-out').onclick=()=>{zoom=Math.max(25,zoom-10);renderCanvas();updateToolbar()};
   $('zoom-in').onclick=()=>{zoom=Math.min(140,zoom+10);renderCanvas();updateToolbar()};
-  $('reset-btn').onclick=()=>{
-    if(!confirm('Reiniciar demonstração e apagar as alterações salvas neste navegador?'))return;
-    snapshot();state=demo();selectedId=null;selectedIds.clear();suppressClickId=null;cancelLink();save();render();toast('Demonstração reiniciada');
-  };
+
+  /* Seleção retangular por arraste no fundo vazio do quadro. */
+  let selectionRectangle=null,ignoreCanvasClick=false;
+  function rectangleFinish(e){
+    const d=selectionRectangle;if(!d||e.pointerId!==d.pointerId)return;
+    selectionRectangle=null;
+    window.removeEventListener('pointermove',rectangleMove);
+    window.removeEventListener('pointerup',rectangleFinish);
+    window.removeEventListener('pointercancel',rectangleCancel);
+    $('range-selector').hidden=true;
+    if(!d.moved)return;
+    ignoreCanvasClick=true;
+    const left=Math.min(d.x,e.clientX),right=Math.max(d.x,e.clientX);
+    const top=Math.min(d.y,e.clientY),bottom=Math.max(d.y,e.clientY);
+    const ids=[...$('tree').querySelectorAll('.node')].filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left<right&&r.right>left&&r.top<bottom&&r.bottom>top;
+    }).map(el=>el.dataset.node);
+    selectNodes(d.add?[...new Set([...d.previous,...ids])]:ids);
+    setTimeout(()=>{ignoreCanvasClick=false},0);
+  }
+  function rectangleCancel(e){
+    if(!selectionRectangle)return;
+    window.removeEventListener('pointermove',rectangleMove);
+    window.removeEventListener('pointerup',rectangleFinish);
+    window.removeEventListener('pointercancel',rectangleCancel);
+    selectionRectangle=null;$('range-selector').hidden=true;
+  }
+  function rectangleMove(e){
+    const d=selectionRectangle;if(!d||e.pointerId!==d.pointerId)return;
+    if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
+    d.moved=true;
+    const el=$('range-selector');
+    el.hidden=false;el.style.left=Math.min(d.x,e.clientX)+'px';
+    el.style.top=Math.min(d.y,e.clientY)+'px';
+    el.style.width=Math.abs(d.x-e.clientX)+'px';
+    el.style.height=Math.abs(d.y-e.clientY)+'px';
+  }
+  $('canvas').addEventListener('pointerdown',e=>{
+    if(e.button!==0||linkStep||e.target.closest('.node,button,input,textarea,select,.branch-toggle,.flow-tools-menu'))return;
+    selectionRectangle={pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false,add:e.ctrlKey||e.shiftKey||e.metaKey,previous:[...selectedIds]};
+    window.addEventListener('pointermove',rectangleMove);
+    window.addEventListener('pointerup',rectangleFinish);
+    window.addEventListener('pointercancel',rectangleCancel);
+  });
   $('canvas').addEventListener('click',e=>{
+    if(ignoreCanvasClick){ignoreCanvasClick=false;return}
     if(linkStep||e.target.closest('.node,.branch-toggle,button,input,select'))return;
     if(selectedIds.size)selectNodes([]);
   });
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!dialog.hidden){closeFlowDialog();return}
+    if(e.key==='Escape'&&!toolsMenu.hidden){hideToolsMenu();return}
+    if(e.key==='Escape'&&selectionRectangle){rectangleCancel(e);return}
     if(e.key==='Escape'&&linkStep){cancelLink();render();return}
     if(e.key==='Escape'&&selectedIds.size&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select'))){selectNodes([]);return}
     const editing=e.target instanceof HTMLElement&&(e.target.closest('input,textarea,select')||e.target.isContentEditable);
     if((e.ctrlKey||e.metaKey)&&!editing){
+      if(e.key.toLowerCase()==='k'){e.preventDefault();openSearch();return}
+      if(e.key.toLowerCase()==='d'){e.preventDefault();cloneSelected(e.shiftKey);return}
+      if(e.key==='0'){e.preventDefault();fitAll();return}
       if(e.key.toLowerCase()==='z'){e.preventDefault();restore('undo')}
       if(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();restore('redo')}
     }
   });
   window.addEventListener('resize',()=>requestAnimationFrame(()=>{applyManualPositions();drawLines()}));
 
-  // Backup e restauração locais, sem servidor nem conta online.
-  $('backup-save').onclick=()=>{
-    const payload={format:'fluxo-offline',version:1,exportedAt:new Date().toISOString(),state};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='Fluxo_backup_'+new Date().toISOString().slice(0,10)+'.json';
-    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
-    toast('Backup salvo no computador.');
-  };
-  $('backup-load').onclick=()=>$('backup-input').click();
-  $('backup-input').onchange=async(event)=>{
-    const input=event.currentTarget,file=input.files?.[0];
-    if(!file)return;
-    try{
-      const json=JSON.parse(await file.text());
-      const candidate=json?.state||json;
-      if(!candidate||!Array.isArray(candidate.tabs)||!candidate.tabs.length||
-        !candidate.tabs.every(t=>t&&typeof t.nodes==='object'&&t.nodes!==null&&
-        (Array.isArray(t.roots)||typeof t.rootId==='string')&&Array.isArray(t.links)))
-        throw Error('O arquivo não contém um fluxograma válido.');
-      if(!confirm('Restaurar o backup? Os dados atuais serão substituídos. Salve um backup antes de continuar.'))return;
-      snapshot();
-      state=candidate;
-      for(const t of state.tabs){
-        if(!Array.isArray(t.roots))t.roots=t.rootId?[t.rootId]:[];
-        t.roots=t.roots.filter(id=>t.nodes[id]&&!t.nodes[id].parentId);
-        t.links ||= [];
+  /* O painel é uma camada, não uma coluna de layout. Preferência de pin local. */
+  const sidebarApp=$('fluxo-app'),sidebarPanel=$('properties-sidebar');
+  const sidebarPeek=$('sidebar-peek'),sidebarPin=$('sidebar-pin');
+  const sidebarPrefKey='fluxo-sidebar-pinned-v1';
+  let sidebarPinned=false,sidebarHideTimer=0;
+  try{sidebarPinned=localStorage.getItem(sidebarPrefKey)==='1'}catch{}
+  function sidebarOpen(){
+    clearTimeout(sidebarHideTimer);
+    sidebarApp.classList.add('sidebar-open');
+    sidebarPanel.inert=false;sidebarPanel.setAttribute('aria-hidden','false');
+    sidebarPeek.setAttribute('aria-expanded','true');
+  }
+  function sidebarCollapse(force=false){
+    if(sidebarPinned&&!force)return;
+    clearTimeout(sidebarHideTimer);
+    sidebarApp.classList.remove('sidebar-open');
+    sidebarPanel.inert=true;sidebarPanel.setAttribute('aria-hidden','true');
+    sidebarPeek.setAttribute('aria-expanded','false');
+  }
+  function sidebarEditing(){
+    const active=document.activeElement;
+    return sidebarPanel.contains(active)&&active?.matches?.('input,textarea,select,[contenteditable="true"]');
+  }
+  function sidebarMaybeCollapse(){
+    if(sidebarPinned||sidebarPanel.matches(':hover')||sidebarPeek.matches(':hover')||sidebarEditing())return;
+    sidebarCollapse();
+  }
+  function sidebarScheduleCollapse(){
+    clearTimeout(sidebarHideTimer);
+    sidebarHideTimer=setTimeout(sidebarMaybeCollapse,160);
+  }
+  function sidebarSetPinned(pinned){
+    sidebarPinned=!!pinned;
+    sidebarApp.classList.toggle('sidebar-pinned',sidebarPinned);
+    sidebarPin.setAttribute('aria-pressed',String(sidebarPinned));
+    sidebarPin.title=sidebarPinned?'Desafixar painel':'Fixar painel aberto';
+    sidebarPin.setAttribute('aria-label',sidebarPin.title);
+    try{localStorage.setItem(sidebarPrefKey,sidebarPinned?'1':'0')}catch{}
+    if(sidebarPinned)sidebarOpen();else sidebarScheduleCollapse();
+  }
+  sidebarPeek.addEventListener('pointerenter',sidebarOpen);
+  sidebarPeek.addEventListener('focus',sidebarOpen);
+  sidebarPeek.addEventListener('click',sidebarOpen);
+  sidebarPeek.addEventListener('pointerleave',sidebarScheduleCollapse);
+  sidebarPanel.addEventListener('pointerenter',()=>clearTimeout(sidebarHideTimer));
+  sidebarPanel.addEventListener('pointerleave',sidebarScheduleCollapse);
+  sidebarPanel.addEventListener('focusout',sidebarScheduleCollapse);
+  sidebarPin.addEventListener('click',()=>sidebarSetPinned(!sidebarPinned));
+  if(sidebarPinned)sidebarSetPinned(true);
+  else sidebarCollapse(true);
+
+
+  /* Ferramentas do editor: não alteram os dados até uma ação explícita. */
+  const toolsLaunch=$('tools-launch'), toolsMenu=$('flow-tools-menu');
+  const importInput=$('flow-import'), dialog=$('flow-dialog'), dialogContent=$('flow-dialog-content');
+  let dialogPreviousFocus=null;
+  function hideToolsMenu(){toolsMenu.hidden=true;toolsLaunch.setAttribute('aria-expanded','false')}
+  function toggleToolsMenu(){
+    if(!toolsMenu.hidden){hideToolsMenu();return}
+    const r=toolsLaunch.getBoundingClientRect();
+    toolsMenu.style.top=Math.min(window.innerHeight-355,r.bottom+6)+'px';
+    toolsMenu.style.left=Math.max(12,Math.min(window.innerWidth-228,r.left))+'px';
+    toolsMenu.hidden=false;toolsLaunch.setAttribute('aria-expanded','true');
+  }
+  toolsLaunch.addEventListener('click',e=>{e.stopPropagation();toggleToolsMenu()});
+  document.addEventListener('pointerdown',e=>{
+    if(!toolsMenu.hidden&&!toolsMenu.contains(e.target)&&e.target!==toolsLaunch)hideToolsMenu();
+  });
+  function closeFlowDialog(){
+    dialog.hidden=true;dialogContent.replaceChildren();
+    if(dialogPreviousFocus?.isConnected)dialogPreviousFocus.focus({preventScroll:true});
+    dialogPreviousFocus=null;
+  }
+  function openFlowDialog(title,content){
+    dialogPreviousFocus=document.activeElement;
+    $('flow-dialog-title').textContent=title;
+    dialogContent.innerHTML=content;
+    dialog.hidden=false;
+    $('flow-dialog-close').focus({preventScroll:true});
+  }
+  $('flow-dialog-close').onclick=closeFlowDialog;
+  dialog.addEventListener('pointerdown',e=>{if(e.target===dialog)closeFlowDialog()});
+
+  function cloneSelected(withDescendants=false){
+    const selected=[...selectedIds].filter(id=>!!node(id));
+    if(!selected.length){toast('Selecione uma ou mais caixas para duplicar.');return}
+    const chosen=withDescendants?selected.filter(id=>{
+      let n=node(id)?.parentId;
+      while(n){if(selected.includes(n))return false;n=node(n)?.parentId}
+      return true;
+    }):selected;
+    snapshot();const t=tab(),renamed=new Map(),created=[];
+    function copy(id,parentId,recursive,topLevel){
+      const old=t.nodes[id];if(!old)return null;
+      const newId=uid();
+      const clone=JSON.parse(JSON.stringify(old));
+      clone.id=newId;clone.parentId=parentId;clone.children=[];
+      if(topLevel)clone.title=old.title+' (cópia)';
+      delete clone.pos;delete clone.focusPositions;
+      t.nodes[newId]=clone;renamed.set(id,newId);created.push(newId);
+      if(recursive)for(const child of old.children||[]){
+        const childId=copy(child,newId,true,false);
+        if(childId)clone.children.push(childId);
       }
-      if(!state.tabs.some(t=>t.id===state.activeTab))state.activeTab=state.tabs[0].id;
-      selectedId=null;selectedIds.clear();cancelLink();
-      save();render();toast('Backup restaurado.');
-    }catch(error){toast('Não foi possível restaurar: '+error.message)}
-    finally{input.value=''}
+      return newId;
+    }
+    for(const id of chosen){
+      const original=t.nodes[id],parent=original.parentId?t.nodes[original.parentId]:null;
+      const copyId=copy(id,original.parentId,withDescendants,true);
+      if(parent){const index=parent.children.indexOf(id);parent.children.splice(index+1,0,copyId);parent.collapsed=false}
+      else t.roots.splice(t.roots.indexOf(id)+1,0,copyId);
+    }
+    if(withDescendants){
+      const additional=t.links.filter(link=>renamed.has(link.from)&&renamed.has(link.to))
+        .map(link=>({...link,id:uid(),from:renamed.get(link.from),to:renamed.get(link.to)}));
+      t.links.push(...additional);
+    }
+    t.focusId=null;selectedIds=new Set(chosen.map(id=>renamed.get(id)).filter(Boolean));selectedId=[...selectedIds][0]||null;
+    save();render();toast(withDescendants?'Ramificação duplicada':'Caixa duplicada');
+  }
+
+  function focusSearchResult(tabId,id){
+    const t=state.tabs.find(t=>t.id===tabId);if(!t||!t.nodes[id])return;
+    t.focusId=null;const visited=new Set();
+    let parent=t.nodes[id]?.parentId;
+    while(parent&&!visited.has(parent)){visited.add(parent);const n=t.nodes[parent];if(!n)break;n.collapsed=false;parent=n.parentId}
+    state.activeTab=tabId;selectedId=id;selectedIds=new Set([id]);cancelLink();save();
+    closeFlowDialog();render();
+    requestAnimationFrame(()=>{
+      const el=$('tree').querySelector('[data-node="'+CSS.escape(id)+'"]');
+      el?.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
+    });
+  }
+  function openSearch(){
+    openFlowDialog('Localizar caixa',`<input id="flow-search" type="search" placeholder="Buscar pelo nome da caixa…" autocomplete="off" aria-label="Buscar em todas as abas"><div id="flow-search-results" class="flow-dialog-items"></div><p class="flow-dialog-caption">A pesquisa encontra caixas em todas as abas, inclusive as recolhidas.</p>`);
+    const input=$('flow-search'),results=$('flow-search-results');
+    function update(){
+      const q=input.value.trim().toLocaleLowerCase('pt-BR');
+      const found=[];
+      for(const t of state.tabs)for(const n of Object.values(t.nodes))if(!q||n.title.toLocaleLowerCase('pt-BR').includes(q)){
+        found.push({id:n.id,tabId:t.id,title:n.title,tabName:t.title});
+        if(found.length>=60)break;
+      }
+      results.innerHTML=found.length?found.map((item,i)=>`<button class="flow-result" type="button" data-find-index="${i}"><span>${escape(item.title)}</span><small>${escape(item.tabName)}</small></button>`).join(''):'<p class="flow-dialog-caption">Nenhuma caixa encontrada.</p>';
+      results.querySelectorAll('[data-find-index]').forEach(button=>button.onclick=()=>{const n=found[Number(button.dataset.findIndex)];if(n)focusSearchResult(n.tabId,n.id)});
+      input.onkeydown=e=>{if(e.key==='Enter'&&found.length){e.preventDefault();focusSearchResult(found[0].tabId,found[0].id)}};
+    }
+    input.addEventListener('input',update);update();input.focus();
+  }
+
+  function fitAll(){
+    const rects=allVisibleRects(),canvas=$('canvas');
+    if(!rects.size){toast('Não há caixas para enquadrar.');return}
+    const boxes=[...rects.values()];
+    const left=Math.min(...boxes.map(r=>r.left)),top=Math.min(...boxes.map(r=>r.top));
+    const right=Math.max(...boxes.map(r=>r.right)),bottom=Math.max(...boxes.map(r=>r.bottom));
+    const width=right-left+76,height=bottom-top+76;
+    const percent=Math.floor(Math.min((canvas.clientWidth-24)/width,(canvas.clientHeight-24)/height)*100);
+    zoom=Math.max(25,Math.min(140,percent));
+    renderCanvas();updateToolbar();
+    requestAnimationFrame(()=>{
+      const scale=zoom/100;
+      canvas.scrollTo({left:Math.max(0,left*scale-38),top:Math.max(0,top*scale-38),behavior:'smooth'});
+    });
+    toast('Enquadramento ajustado · '+zoom+'%');
+  }
+
+  function exportBackup(){
+    const data={app:'Fluxo',formatVersion:1,exportedAt:new Date().toISOString(),state};
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='Fluxo_backup_'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    toast('Backup exportado');
+  }
+  function validImportedState(candidate){
+    if(!candidate||!Array.isArray(candidate.tabs)||!candidate.tabs.length||candidate.tabs.length>300)return false;
+    const ids=new Set();
+    for(const t of candidate.tabs){
+      if(!t||typeof t.id!=='string'||ids.has(t.id)||typeof t.title!=='string'||!t.nodes||typeof t.nodes!=='object'||!Array.isArray(t.roots)||!Array.isArray(t.links))return false;
+      ids.add(t.id);
+      const nodes=t.nodes;
+      if(Object.keys(nodes).length>10000||t.links.length>30000)return false;
+      for(const [id,n] of Object.entries(nodes)){
+        if(!n||n.id!==id||typeof n.title!=='string'||!Array.isArray(n.children)||!['fixed','percent'].includes(n.mode))return false;
+        if(n.parentId&&(!nodes[n.parentId]||n.parentId===id))return false;
+        if(n.children.some(child=>!nodes[child]||nodes[child].parentId!==id))return false;
+      }
+      if(t.roots.some(id=>!nodes[id]||nodes[id].parentId))return false;
+      if(t.links.some(link=>!nodes[link.from]||!nodes[link.to]||!['fixed','percent'].includes(link.mode)))return false;
+      // Ancestralidade e limites: evitar travamentos com arquivos malformados.
+      for(const id of Object.keys(nodes)){
+        const walked=new Set();let v=id;
+        while(v){if(walked.has(v))return false;walked.add(v);v=nodes[v]?.parentId||null}
+      }
+    }
+    return ids.has(candidate.activeTab);
+  }
+  function cleanImportedState(candidate){
+    const cloned=JSON.parse(JSON.stringify(candidate));
+    for(const t of cloned.tabs){
+      t.rootId=t.roots[0]||null;t.focusId=t.focusId&&t.nodes[t.focusId]?t.focusId:null;
+      for(const n of Object.values(t.nodes)){
+        delete n.base;
+        n.amount=clamp(n.amount);n.percent=clamp(n.percent);
+        n.collapsed=!!n.collapsed;
+        if(typeof n.color!=='string'||!/^#[0-9a-fA-F]{6}$/.test(n.color))n.color=COLORS[0];
+      }
+      t.links=t.links.map(link=>({...link,amount:clamp(link.amount),percent:clamp(link.percent)}));
+    }
+    return cloned;
+  }
+  importInput.onchange=async()=>{
+    const file=importInput.files?.[0];importInput.value='';
+    if(!file)return;
+    if(file.size>15*1024*1024){toast('Arquivo acima de 15 MB; não foi importado.');return}
+    try{
+      const data=JSON.parse(await file.text());
+      if(data.app!=='Fluxo'||data.formatVersion!==1||!validImportedState(data.state))throw Error('Formato inválido');
+      if(!confirm('Importar este backup? Os projetos atuais serão substituídos. Uma versão de recuperação será salva antes.'))return;
+      recordVersion('Antes de importar backup');
+      snapshot();state=cleanImportedState(data.state);history=[];future=[];
+      selectedId=null;selectedIds.clear();cancelLink();save();render();recordVersion('Backup importado');
+      toast('Backup importado com sucesso');
+    }catch(err){toast('Arquivo inválido. Use um backup exportado pelo Fluxo.')}
   };
+  function openVersions(){
+    openFlowDialog('Histórico de versões',`<button class="flow-dialog-action" id="flow-version-save" type="button">Salvar versão agora</button><div id="flow-version-list" class="flow-dialog-items"></div><p class="flow-dialog-caption">Versões são mantidas neste navegador. Exporte backups para armazenar fora dele.</p>`);
+    const list=$('flow-version-list');
+    function populate(){
+      list.innerHTML=versions.length?versions.map((v,i)=>`<div class="flow-version-row"><div><strong>${escape(v.label)}</strong><small>${escape(new Date(v.date).toLocaleString('pt-BR'))}</small></div><button type="button" data-restore-version="${i}">Restaurar</button></div>`).join(''):'<p class="flow-dialog-caption">Nenhuma versão salva ainda.</p>';
+      list.querySelectorAll('[data-restore-version]').forEach(b=>b.onclick=()=>{
+        const ver=versions[Number(b.dataset.restoreVersion)];
+        if(!ver)return;
+        let backup=null;try{backup=JSON.parse(ver.payload)}catch{}
+        if(!validImportedState(backup)){toast('Versão inválida.');return}
+        if(!confirm('Restaurar a versão de '+new Date(ver.date).toLocaleString('pt-BR')+'? Os dados atuais serão salvos como outra versão.'))return;
+        recordVersion('Antes de restaurar');
+        snapshot();state=cleanImportedState(backup);selectedId=null;selectedIds.clear();cancelLink();
+        save();render();closeFlowDialog();toast('Versão restaurada');
+      });
+    }
+    $('flow-version-save').onclick=()=>{recordVersion('Versão manual');populate();toast('Versão salva')};
+    populate();
+  }
 
-  save();selectedId=tab().roots[0]||null;selectedIds=new Set(selectedId?[selectedId]:[]);render();
+  function auditLiveLayout(){
+    const rects=allVisibleRects(),edges=edgeList(rects),issues=[];
+    if(!rects.size)return {boxes:0,edges:0,issues:[]};
+    for(const [id,a] of rects)for(const [other,b] of rects){
+      if(id>=other)continue;
+      if(overlap(a,b,CARD_GAP-.25))issues.push('Caixas muito próximas: '+(node(id)?.title||id)+' / '+(node(other)?.title||other));
+    }
+    for(const edge of edges){
+      const pts=routeById.get(edge.key);
+      if(!pts||pts.length<2){issues.push('Ligação sem rota: '+edge.from+' → '+edge.to);continue}
+      for(let i=1;i<pts.length;i++){
+        const dx=Math.abs(pts[i].x-pts[i-1].x),dy=Math.abs(pts[i].y-pts[i-1].y);
+        if(dx>.15&&dy>.15)issues.push('Trecho diagonal: '+edge.key);
+        if(dx+dy<.5)issues.push('Microtrecho: '+edge.key);
+      }
+      const end=pts[pts.length-1],prev=pts[pts.length-2];
+      if(Math.hypot(end.x-prev.x,end.y-prev.y)<9.5)issues.push('Trecho da seta menor que 10 px: '+edge.key);
+      const otherRects=[...rects.entries()].filter(([id])=>id!==edge.from&&id!==edge.to)
+        .map(([,r])=>({left:r.left-ROUTE_GAP,right:r.right+ROUTE_GAP,top:r.top-ROUTE_GAP,bottom:r.bottom+ROUTE_GAP}));
+      if(otherRects.length&&!safePolyline(pts,otherRects))issues.push('Linha invade margem protegida: '+edge.key);
+    }
+    return {boxes:rects.size,edges:edges.length,issues:[...new Set(issues)]};
+  }
+  async function runGeometryAudit(){
+    const report=auditLiveLayout();
+    openFlowDialog('Verificação das conexões',`<div id="flow-audit-output" class="flow-dialog-caption">Validando ${report.boxes} caixas e ${report.edges} ligações…</div><div id="flow-audit-details" class="flow-dialog-items"></div>`);
+    const output=$('flow-audit-output'),details=$('flow-audit-details');
+    const edges=edgeList(allVisibleRects());
+    let samples=0,solved=0,alternate=0,failed=0;
+    // Contar 1.000 geometrias VÁLIDAS: descartes por sobreposição não contam.
+    // Quando a porta preferencial falha, verificar se outra porta resolve.
+    // O teste não modifica o projeto nem substitui testes contínuos de CI.
+    const real=allVisibleRects();
+    for(let i=0;samples<1000&&i<2000;i++){
+      if(dialog.hidden||!output.isConnected)return;
+      if(edges.length){
+        const edge=edges[i%edges.length],a=real.get(edge.from),b=real.get(edge.to);
+        if(a&&b){
+          const angle=((i*137.508)%360)*Math.PI/180;
+          const radius=100+(i%17)*24;
+          const ax=250,ay=250;
+          const bX=ax+Math.cos(angle)*radius,bY=ay+Math.sin(angle)*radius;
+          const aa=asRect(ax,ay,a.width,a.height),bb=asRect(bX,bY,b.width,b.height);
+          if(!overlap(aa,bb,CARD_GAP)){
+            const synthetic=new Map([[edge.from,aa],[edge.to,bb]]);
+            const ideal=portChoice(aa,bb);
+            const preferred=connectedPath(edge,synthetic,ideal.from,ideal.to,ideal.fi,ideal.ti);
+            samples++;
+            if(preferred?.path?.length>=2)solved++;
+            else if(chooseShortestRoute(edge,synthetic,false)?.path?.length>=2)alternate++;
+            else failed++;
+          }
+        }
+      }
+      if(i%20===0){
+        output.textContent='Verificação: '+samples+'/1000 geometrias válidas…';
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+    output.textContent=report.boxes+' caixas, '+report.edges+' ligações. '+samples+' geometrias válidas verificadas: '+solved+' rotas preferenciais, '+alternate+' por porta alternativa, '+failed+' sem rota.';
+    if(failed)report.issues.push(failed+' cenários de teste sem rota');
+    if(report.issues.length){
+      details.innerHTML='<strong style="color:#a43c3c">Ocorrências no quadro: '+report.issues.length+'</strong>'+report.issues.slice(0,30).map(x=>'<p>'+escape(x)+'</p>').join('');
+    }else details.innerHTML='<strong style="color:#24624c">Nenhuma violação detectada no quadro atual.</strong>';
+  }
+  const toolActions={
+    duplicate:()=>cloneSelected(false),
+    'duplicate-branch':()=>cloneSelected(true),
+    search:openSearch,fit:fitAll,export:exportBackup,import:()=>importInput.click(),
+    versions:openVersions,audit:runGeometryAudit
+  };
+  toolsMenu.querySelectorAll('[data-tool]').forEach(button=>button.onclick=()=>{
+    const action=button.dataset.tool;hideToolsMenu();toolActions[action]?.();
+  });
+  // PWA no computador: Chrome/Edge oferecem o prompt nativo quando elegível.
+  let deferredInstallPrompt=null;
+  const installButton=$('install-app');
+  const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone===true;
+  function refreshInstallButton(){
+    installButton.hidden=isInstalled();
+    installButton.disabled=false;
+    installButton.textContent='↓ Instalar aplicativo';
+  }
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();deferredInstallPrompt=event;
+    refreshInstallButton();
+  });
+  installButton.addEventListener('click',async()=>{
+    if(isInstalled()){refreshInstallButton();return}
+    if(deferredInstallPrompt){
+      const prompt=deferredInstallPrompt;deferredInstallPrompt=null;
+      try{
+        await prompt.prompt();
+        const result=await prompt.userChoice;
+        if(result?.outcome==='accepted')toast('Instalação iniciada.');
+        else toast('Instalação cancelada. Você pode tentar novamente pelo menu do navegador.');
+      }catch{toast('Abra o menu ⋮ do navegador e escolha “Instalar Fluxo”.')}
+    }else{
+      toast('No Chrome ou Edge, abra o menu ⋮ e escolha “Instalar Fluxo”.');
+    }
+  });
+  window.addEventListener('appinstalled',()=>{
+    deferredInstallPrompt=null;refreshInstallButton();toast('Fluxo instalado no computador.');
+  });
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+  refreshInstallButton();
+
+  save();selectedId=null;selectedIds.clear();render();
 })();
 
-</script>
-
-<script>
-(()=>{
- let prompt=null;const button=document.getElementById('install-app');
- if(!button)return;
- const installed=()=>window.matchMedia('(display-mode: standalone)').matches;
- if(installed())button.hidden=true;
- window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;button.hidden=false;});
- window.addEventListener('appinstalled',()=>{prompt=null;button.hidden=true;});
- button.addEventListener('click',async()=>{
-   if(installed()){button.hidden=true;return;}
-   if(prompt){const p=prompt;prompt=null;p.prompt();try{await p.userChoice}catch{};return;}
-   window.alert('No Chrome, use o ícone Instalar aplicativo na barra de endereços ou Menu (⋮) → Transmitir, salvar e compartilhar → Instalar página como app.');
- });
- if('serviceWorker' in navigator){window.addEventListener('load',()=>{
-   navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(console.warn);
- });}
-})();
 </script>
 </body>
 </html>
