@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Fluxo — Editor visual</title>
-<meta name="fluxo-build" content="2026-12-10-derivacoes-perpendiculares-v9" />
+<meta name="fluxo-build" content="2026-12-10-posicionamento-manual-livre-v10" />
 <meta name="theme-color" content="#17191e" />
 <meta name="application-name" content="Fluxo" />
 <meta name="description" content="Editor visual para organizar distribuições e fluxos financeiros." />
@@ -872,7 +872,9 @@
       const preferred=(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))?{x:Math.max(14,p.x),y:Math.max(16,p.y)}:{x:r.x,y:r.y};
       const parent=n.parentId?placed.get(n.parentId):null;
       const valid=(x,y)=>{
-        if(x<14||y<16||(parent&&y<parent.top))return false;
+        // A hierarquia determina somente a posicao automatica inicial.
+        // Um card arrastado pode permanecer acima da origem quando nao ha colisao.
+        if(x<14||y<16)return false;
         const candidate=asRect(x,y,r.width,r.height);
         return [...placed.values()].every(box=>!overlap(candidate,box,CARD_GAP));
       };
